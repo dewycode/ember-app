@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user recovery profile, streak anchor, protect settings, and lesson/achievement progress.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's preferred display name"
+        },
+        "streakStartedAtMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when active streak began, or 0 if not yet started"
+        },
+        "bestStreakSeconds": {
+          "type": "integer",
+          "description": "Longest recorded streak duration in seconds"
+        },
+        "previousStreakSeconds": {
+          "type": "integer",
+          "description": "Duration in seconds of the most recent prior run"
+        },
+        "protectMode": {
+          "type": "string",
+          "enum": ["OFF", "ON", "STRICT"],
+          "description": "Current commitment protection mode"
+        },
+        "inAppSettingsLock": {
+          "type": "boolean",
+          "description": "Whether sensitive in-app reset/protect controls require confirmation lock"
+        },
+        "biometricLockEnabled": {
+          "type": "boolean",
+          "description": "Whether PIN/biometric app lock preference is enabled"
+        },
+        "websiteProtectionStatus": {
+          "type": "string",
+          "enum": ["UNAVAILABLE", "SYSTEM_DNS_READY", "NOT_CONFIGURED"],
+          "description": "Explicit availability status for device-level web protection"
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the user completed initial EMBER onboarding"
+        },
+        "reducedMotion": {
+          "type": "boolean",
+          "description": "Whether reduced motion preference is enabled"
+        },
+        "completedLessonIds": {
+          "type": "array",
+          "description": "IDs of completed educational lessons"
+        },
+        "completedMeditationIds": {
+          "type": "array",
+          "description": "IDs of completed meditation sessions"
+        },
+        "unlockedAchievementIds": {
+          "type": "array",
+          "description": "IDs of unlocked personal achievements"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "streakStartedAtMs",
+        "bestStreakSeconds",
+        "previousStreakSeconds",
+        "protectMode",
+        "inAppSettingsLock",
+        "biometricLockEnabled",
+        "websiteProtectionStatus",
+        "onboardingCompleted",
+        "reducedMotion",
+        "completedLessonIds",
+        "completedMeditationIds",
+        "unlockedAchievementIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitDay": {
+      "title": "HabitDay",
+      "description": "Daily habit completion and elapsed tracking record keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "exerciseDone": { "type": "boolean" },
+        "learningDone": { "type": "boolean" },
+        "mindfulnessDone": { "type": "boolean" },
+        "exerciseMinutes": { "type": "integer" },
+        "learningMinutes": { "type": "integer" },
+        "mindfulnessMinutes": { "type": "integer" },
+        "trackedClean": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "exerciseDone",
+        "learningDone",
+        "mindfulnessDone",
+        "exerciseMinutes",
+        "learningMinutes",
+        "mindfulnessMinutes",
+        "trackedClean",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StreakRun": {
+      "title": "StreakRun",
+      "description": "Historical completed or reset streak run.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startedAtMs": { "type": "integer" },
+        "endedAtMs": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "reflectionNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "startedAtMs",
+        "endedAtMs",
+        "durationSeconds",
+        "reflectionNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Private writing item across Journal, Notes, Tasks, and Schedule sections.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "section": {
+          "type": "string",
+          "enum": ["JOURNAL", "NOTE", "TASK", "SCHEDULE"]
+        },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "mood": { "type": "string" },
+        "taskCompleted": { "type": "boolean" },
+        "scheduledDateKey": { "type": "string" },
+        "dueTimeLabel": { "type": "string" },
+        "reminderMinutesBefore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "section",
+        "title",
+        "body",
+        "mood",
+        "taskCompleted",
+        "scheduledDateKey",
+        "dueTimeLabel",
+        "reminderMinutesBefore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportSession": {
+      "title": "SupportSession",
+      "description": "Completed Urge Support cognitive exercise, breathing, grounding, or meditation session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "exerciseType": {
+          "type": "string",
+          "enum": [
+            "MEMORY_RECALL",
+            "FIND_IT_FAST",
+            "WORD_SCRAMBLE",
+            "STROOP_TEST",
+            "MATH_BLITZ",
+            "PACED_BREATHING",
+            "GROUNDING",
+            "MEDITATION"
+          ]
+        },
+        "durationSeconds": { "type": "integer" },
+        "score": { "type": "integer" },
+        "outcomeNote": { "type": "string" },
+        "urgeIntensityBefore": { "type": "integer" },
+        "urgeIntensityAfter": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "exerciseType",
+        "durationSeconds",
+        "score",
+        "outcomeNote",
+        "urgeIntensityBefore",
+        "urgeIntensityAfter",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Challenge": {
+      "title": "Challenge",
+      "description": "Personal self-control challenge tracked by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "targetDays": { "type": "integer" },
+        "completedDays": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED", "PAUSED"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "description",
+        "targetDays",
+        "completedDays",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user recovery profile and configuration."
+    },
+    "/users/{userId}/habit_days/{dateKey}": {
+      "schema": { "$ref": "#/entities/HabitDay" },
+      "description": "Daily habit completion records keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/streak_runs/{runId}": {
+      "schema": { "$ref": "#/entities/StreakRun" },
+      "description": "Historical streak runs."
+    },
+    "/users/{userId}/journal_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Private Journal, Notes, Tasks, and Schedule items."
+    },
+    "/users/{userId}/support_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SupportSession" },
+      "description": "Completed urge support and cognitive exercise sessions."
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/Challenge" },
+      "description": "Personal self-control challenges."
+    }
+  }
+}
