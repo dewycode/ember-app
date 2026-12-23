@@ -44,7 +44,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -86,11 +85,7 @@ fun UrgeSupportScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(EmberColors.Background, EmberColors.SecondaryBackground, EmberColors.Background)
-                )
-            )
+            .background(EmberColors.Background)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars),
         contentAlignment = Alignment.TopCenter
@@ -124,7 +119,7 @@ fun UrgeSupportScreen(
                 Text(
                     text = "URGE SUPPORT",
                     style = MaterialTheme.typography.labelLarge,
-                    color = EmberColors.Primary
+                    color = EmberColors.PrimaryBright
                 )
             }
 
@@ -318,7 +313,7 @@ private fun SupportActivityCard(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF07131F, widthDp = 393)
+@Preview(showBackground = true, widthDp = 393)
 @Composable
 private fun UrgeSupportPreview() {
     EmberTheme {

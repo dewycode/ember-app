@@ -40,7 +40,8 @@ import com.example.ui.components.EmberCard
 import com.example.ui.components.EmberEmptyState
 import com.example.ui.components.RestrainedBarChart
 import com.example.ui.components.RestrainedLineChart
-import com.example.ui.theme.EmberColors
+import com.example.ui.theme.HarborRadii
+import com.example.ui.theme.HarborSteelTheme
 import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
@@ -97,10 +98,12 @@ fun InsightsScreen(
         EmberCatalog.milestones.count { streak.days >= it.requiredDays || bestDays >= it.requiredDays }
     }
 
+    val c = HarborSteelTheme.colors
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(EmberColors.Background),
+            .background(c.bg),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -118,14 +121,14 @@ fun InsightsScreen(
             ) {
                 InsightMetricCard(
                     icon = Icons.Outlined.Timer,
-                    accent = EmberColors.PrimaryBright,
+                    accent = c.accentGraphic,
                     label = "Current Streak",
                     value = "${streak.days}d ${streak.hours}h",
                     modifier = Modifier.weight(1f)
                 )
                 InsightMetricCard(
                     icon = Icons.Outlined.EmojiEvents,
-                    accent = EmberColors.MilestoneAmber,
+                    accent = c.warn,
                     label = "Longest Streak",
                     value = EmberViewModel.formatDurationShort(longestSec),
                     modifier = Modifier.weight(1f)
@@ -138,14 +141,14 @@ fun InsightsScreen(
             ) {
                 InsightMetricCard(
                     icon = Icons.Outlined.Psychology,
-                    accent = EmberColors.Primary,
+                    accent = c.accentGraphic,
                     label = "Support Sessions",
                     value = "${data.supportSessions.size}",
                     modifier = Modifier.weight(1f)
                 )
                 InsightMetricCard(
                     icon = Icons.Outlined.CheckCircleOutline,
-                    accent = EmberColors.SuccessTeal,
+                    accent = c.accentGraphic,
                     label = "Habit Consistency",
                     value = "$habitConsistencyPct%",
                     modifier = Modifier.weight(1f)
@@ -157,18 +160,18 @@ fun InsightsScreen(
                 Text(
                     text = "Weekly Habit Anchors",
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.PrimaryText
+                    color = c.label
                 )
                 Text(
-                    text = "Completed anchors per day (0–3 scale)",
+                    text = "Completed anchors per day (0 to 3 scale)",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 RestrainedBarChart(
                     values = weeklyValues,
                     labels = weeklyLabels,
-                    barColor = EmberColors.Primary
+                    barColor = c.accentGraphic
                 )
             }
 
@@ -177,18 +180,18 @@ fun InsightsScreen(
                 Text(
                     text = "Monthly Momentum",
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.PrimaryText
+                    color = c.label
                 )
                 Text(
                     text = "Habit completions grouped across the past 4 weeks",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 RestrainedLineChart(
                     values = monthlyBuckets.first,
                     labels = monthlyBuckets.second,
-                    lineColor = EmberColors.SuccessTeal
+                    lineColor = c.accentGraphic
                 )
             }
 
@@ -203,23 +206,23 @@ fun InsightsScreen(
                         Text(
                             text = "Milestones Reached",
                             style = MaterialTheme.typography.titleMedium,
-                            color = EmberColors.PrimaryText
+                            color = c.label
                         )
                         Text(
                             text = "$milestonesReached of ${EmberCatalog.milestones.size} key checkpoints cleared",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EmberColors.SecondaryText
+                            style = MaterialTheme.typography.bodySmall.tabular(),
+                            color = c.label2
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = EmberColors.AmberContainer,
-                        border = BorderStroke(1.dp, EmberColors.MilestoneAmber.copy(alpha = 0.5f))
+                        shape = RoundedCornerShape(HarborRadii.Chip),
+                        color = c.warnSoft,
+                        border = BorderStroke(1.dp, c.warn)
                     ) {
                         Text(
                             text = "$milestonesReached/${EmberCatalog.milestones.size}",
                             style = MaterialTheme.typography.titleSmall.tabular(),
-                            color = EmberColors.MilestoneAmber,
+                            color = c.warnText,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -227,11 +230,11 @@ fun InsightsScreen(
             }
 
             // Exercise History
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Exercise & Support History",
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.PrimaryText
+                    color = c.label
                 )
                 if (data.supportSessions.isEmpty()) {
                     EmberEmptyState(
@@ -242,7 +245,7 @@ fun InsightsScreen(
                 } else {
                     val dateFmt = remember { SimpleDateFormat("MMM d • h:mm a", Locale.US) }
                     data.supportSessions.take(15).forEach { session ->
-                        EmberCard(contentPadding = PaddingValues(14.dp)) {
+                        EmberCard(contentPadding = PaddingValues(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -251,15 +254,15 @@ fun InsightsScreen(
                                 Text(
                                     text = session.exerciseEnum.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = EmberColors.PrimaryText
+                                    color = c.label
                                 )
                                 Text(
                                     text = dateFmt.format(session.createdAt?.toDate() ?: Date()),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = EmberColors.MutedText
+                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                    color = c.label3
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -267,20 +270,20 @@ fun InsightsScreen(
                                 Text(
                                     text = "${session.durationSeconds}s",
                                     style = MaterialTheme.typography.labelMedium.tabular(),
-                                    color = EmberColors.PrimaryBright
+                                    color = c.accentText
                                 )
                                 Text(
                                     text = "Urge ${session.urgeIntensityBefore} → ${session.urgeIntensityAfter}",
                                     style = MaterialTheme.typography.labelMedium.tabular(),
                                     color = if (session.urgeIntensityAfter <= session.urgeIntensityBefore) {
-                                        EmberColors.SuccessTeal
-                                    } else EmberColors.SecondaryText
+                                        c.accentText
+                                    } else c.label2
                                 )
                                 if (session.score > 0L) {
                                     Text(
                                         text = "Score ${session.score}",
                                         style = MaterialTheme.typography.labelMedium.tabular(),
-                                        color = EmberColors.MilestoneAmber
+                                        color = c.warnText
                                     )
                                 }
                             }
@@ -289,7 +292,7 @@ fun InsightsScreen(
                                 Text(
                                     text = session.outcomeNote,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = EmberColors.SecondaryText
+                                    color = c.label2
                                 )
                             }
                         }
@@ -310,9 +313,10 @@ private fun InsightMetricCard(
     value: String,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     EmberCard(
         modifier = modifier,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -325,14 +329,14 @@ private fun InsightMetricCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = EmberColors.SecondaryText
+                color = c.label2
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.headlineSmall.tabular(),
-            color = EmberColors.PrimaryText
+            color = c.label
         )
     }
 }

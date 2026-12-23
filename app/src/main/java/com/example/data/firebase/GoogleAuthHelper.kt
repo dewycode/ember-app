@@ -37,7 +37,6 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
-import com.example.ui.theme.EmberColors
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -117,6 +116,7 @@ fun GoogleSignInButton(
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
 
+    val c = com.example.ui.theme.HarborSteelTheme.colors
     Button(
         onClick = {
             isLoading = true
@@ -136,22 +136,22 @@ fun GoogleSignInButton(
             )
         },
         enabled = !isLoading,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(com.example.ui.theme.HarborRadii.Button),
         colors = ButtonDefaults.buttonColors(
-            containerColor = EmberColors.Primary,
-            contentColor = EmberColors.OnPrimaryDark,
-            disabledContainerColor = EmberColors.ElevatedCard,
-            disabledContentColor = EmberColors.SecondaryText
+            containerColor = c.accent,
+            contentColor = c.accentOn,
+            disabledContainerColor = c.surface2,
+            disabledContentColor = c.label3
         ),
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(52.dp)
             .testTag("google_sign_in_button")
     ) {
         if (isLoading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = EmberColors.OnPrimaryDark,
+                modifier = Modifier.size(20.dp),
+                color = c.accentOn,
                 strokeWidth = 2.dp
             )
         } else {

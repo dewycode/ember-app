@@ -106,10 +106,10 @@ fun TelegramSearchBlockCard(
                 onCheckedChange = onRequestToggle,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = EmberColors.Background,
-                    checkedTrackColor = EmberColors.Primary,
+                    checkedTrackColor = EmberColors.SecondaryBlue,
                     uncheckedThumbColor = EmberColors.MutedText,
                     uncheckedTrackColor = EmberColors.SecondaryBackground,
-                    uncheckedBorderColor = EmberColors.Border
+                    uncheckedBorderColor = EmberColors.ControlBorder
                 ),
                 modifier = Modifier.testTag("telegram_search_block_switch")
             )
@@ -173,7 +173,7 @@ fun FriendModeSection(
         modifier = Modifier.testTag("friend_mode_section_card")
     ) {
         Text(
-            text = "Friend Mode — Trusted Partner",
+            text = "Friend Mode: Trusted Partner",
             style = MaterialTheme.typography.titleMedium,
             color = EmberColors.PrimaryText
         )
@@ -196,7 +196,7 @@ fun FriendModeSection(
                     Text(
                         text = "Sign in with Google required for Friend Mode",
                         style = MaterialTheme.typography.titleSmall,
-                        color = EmberColors.MilestoneAmber
+                        color = EmberColors.WarnText
                     )
                     Text(
                         text = "Friend Mode needs verified accounts so only your chosen partner can approve requests. Guest Mode continues to support Myself Mode and 24-hour Time Delay Mode offline.",
@@ -300,8 +300,8 @@ fun FriendModeSection(
             label = { Text("Paste EMBER:linkId:XXXX-XXXX-XXXX") },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = EmberColors.Primary,
-                unfocusedBorderColor = EmberColors.Border,
+                focusedBorderColor = EmberColors.FocusRing,
+                unfocusedBorderColor = EmberColors.ControlBorder,
                 focusedTextColor = EmberColors.PrimaryText,
                 unfocusedTextColor = EmberColors.PrimaryText
             ),
@@ -451,7 +451,7 @@ fun MyselfModeSection(
         modifier = Modifier.testTag("myself_mode_section_card")
     ) {
         Text(
-            text = "Myself Mode — Challenge Settings",
+            text = "Myself Mode: Challenge Settings",
             style = MaterialTheme.typography.titleMedium,
             color = EmberColors.PrimaryText
         )

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
@@ -64,15 +63,13 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -82,18 +79,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.EmberColors
 import com.example.ui.theme.EmberTheme
+import com.example.ui.theme.HarborRadii
+import com.example.ui.theme.HarborSteelTheme
 
 /**
- * Original minimal geometric flame mark for EMBER.
- * Crafted as a clean editorial vector mark—interlocking ocean-cyan flame silhouette with an amber core.
+ * Minimal geometric shield mark styled in flat Refined Harbor Steel tokens.
+ * No gradients or decorative colors.
  */
 @Composable
 fun EmberBrandMark(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp
 ) {
+    val c = HarborSteelTheme.colors
+    val shieldColor = c.accentGraphic
+    val cutoutColor = c.bg
+
     Canvas(
         modifier = modifier
             .size(size)
@@ -102,86 +104,42 @@ fun EmberBrandMark(
         val w = this.size.width
         val h = this.size.height
 
-        // Outer architectural ocean-cyan flame silhouette
-        val outerPath = Path().apply {
-            moveTo(w * 0.50f, h * 0.06f)
+        val shieldPath = Path().apply {
+            moveTo(w * 0.50f, h * 0.08f)
+            lineTo(w * 0.86f, h * 0.22f)
+            lineTo(w * 0.82f, h * 0.60f)
             cubicTo(
-                w * 0.72f, h * 0.28f,
-                w * 0.88f, h * 0.50f,
-                w * 0.82f, h * 0.72f
+                w * 0.78f, h * 0.78f,
+                w * 0.66f, h * 0.88f,
+                w * 0.50f, h * 0.94f
             )
             cubicTo(
-                w * 0.76f, h * 0.89f,
-                w * 0.63f, h * 0.95f,
-                w * 0.50f, h * 0.95f
+                w * 0.34f, h * 0.88f,
+                w * 0.22f, h * 0.78f,
+                w * 0.18f, h * 0.60f
             )
-            cubicTo(
-                w * 0.34f, h * 0.95f,
-                w * 0.18f, h * 0.84f,
-                w * 0.17f, h * 0.66f
-            )
-            cubicTo(
-                w * 0.16f, h * 0.46f,
-                w * 0.34f, h * 0.30f,
-                w * 0.50f, h * 0.06f
-            )
+            lineTo(w * 0.14f, h * 0.22f)
             close()
         }
-        drawPath(
-            path = outerPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(EmberColors.PrimaryBright, EmberColors.Primary, EmberColors.SecondaryBlue)
-            )
-        )
+        drawPath(path = shieldPath, color = shieldColor)
 
-        // Inner negative-space ocean cutout
         val innerCut = Path().apply {
-            moveTo(w * 0.52f, h * 0.34f)
-            cubicTo(
-                w * 0.64f, h * 0.49f,
-                w * 0.70f, h * 0.62f,
-                w * 0.66f, h * 0.75f
-            )
-            cubicTo(
-                w * 0.62f, h * 0.84f,
-                w * 0.55f, h * 0.88f,
-                w * 0.48f, h * 0.88f
-            )
-            cubicTo(
-                w * 0.39f, h * 0.88f,
-                w * 0.32f, h * 0.80f,
-                w * 0.32f, h * 0.69f
-            )
-            cubicTo(
-                w * 0.32f, h * 0.56f,
-                w * 0.41f, h * 0.46f,
-                w * 0.52f, h * 0.34f
-            )
+            moveTo(w * 0.50f, h * 0.26f)
+            lineTo(w * 0.70f, h * 0.36f)
+            lineTo(w * 0.50f, h * 0.78f)
+            lineTo(w * 0.30f, h * 0.36f)
             close()
         }
-        drawPath(path = innerCut, color = EmberColors.Background)
+        drawPath(path = innerCut, color = cutoutColor)
 
-        // Subtle warm amber ember core
-        val emberCore = Path().apply {
-            moveTo(w * 0.50f, h * 0.56f)
-            cubicTo(
-                w * 0.57f, h * 0.65f,
-                w * 0.59f, h * 0.73f,
-                w * 0.56f, h * 0.80f
-            )
-            cubicTo(
-                w * 0.54f, h * 0.84f,
-                w * 0.46f, h * 0.84f,
-                w * 0.44f, h * 0.80f
-            )
-            cubicTo(
-                w * 0.41f, h * 0.73f,
-                w * 0.43f, h * 0.65f,
-                w * 0.50f, h * 0.56f
-            )
+        val centerPillar = Path().apply {
+            moveTo(w * 0.50f, h * 0.40f)
+            lineTo(w * 0.57f, h * 0.48f)
+            lineTo(w * 0.50f, h * 0.70f)
+            lineTo(w * 0.43f, h * 0.48f)
             close()
         }
-        drawPath(path = emberCore, color = EmberColors.MilestoneAmber)
+        drawPath(path = centerPillar, color = shieldColor)
     }
 }
 
@@ -208,8 +166,9 @@ fun EmberTopAppBar(
     showBackButton: Boolean = false,
     onBackClick: () -> Unit = {}
 ) {
+    val c = HarborSteelTheme.colors
     Surface(
-        color = EmberColors.SecondaryBackground,
+        color = c.surface,
         tonalElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -223,14 +182,12 @@ fun EmberTopAppBar(
             ) {
                 IconButton(
                     onClick = if (showBackButton) onBackClick else onOpenDrawer,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag(if (showBackButton) "top_bar_back" else "top_bar_drawer")
+                    modifier = Modifier.testTag(if (showBackButton) "top_bar_back" else "top_bar_drawer")
                 ) {
                     Icon(
                         imageVector = if (showBackButton) Icons.Outlined.Explore else Icons.Outlined.Menu,
                         contentDescription = if (showBackButton) "Back" else "Open menu",
-                        tint = EmberColors.PrimaryText
+                        tint = c.label
                     )
                 }
 
@@ -241,13 +198,13 @@ fun EmberTopAppBar(
                     Text(
                         text = "EMBER",
                         style = MaterialTheme.typography.labelSmall,
-                        color = EmberColors.Primary,
+                        color = c.accentText,
                         maxLines = 1
                     )
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = EmberColors.PrimaryText,
+                        color = c.label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -255,46 +212,44 @@ fun EmberTopAppBar(
 
                 Surface(
                     onClick = onUrgeSupportClick,
-                    shape = RoundedCornerShape(14.dp),
-                    color = EmberColors.PrimaryContainer,
-                    border = BorderStroke(1.dp, EmberColors.Primary.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(HarborRadii.Button),
+                    color = c.accentSoft,
+                    border = BorderStroke(1.dp, c.separator),
                     modifier = Modifier
-                        .height(40.dp)
+                        .minimumInteractiveComponentSize()
                         .testTag("top_bar_urge_support")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Spa,
                             contentDescription = null,
-                            tint = EmberColors.PrimaryBright,
+                            tint = c.accentText,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Pause",
                             style = MaterialTheme.typography.labelMedium,
-                            color = EmberColors.PrimaryBright
+                            color = c.accentText
                         )
                     }
                 }
 
                 IconButton(
                     onClick = onSettingsClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("top_bar_settings")
+                    modifier = Modifier.testTag("top_bar_settings")
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = "Settings",
-                        tint = EmberColors.SecondaryText
+                        tint = c.label2
                     )
                 }
             }
-            HorizontalDivider(thickness = 1.dp, color = EmberColors.Border)
+            HorizontalDivider(thickness = 1.dp, color = c.separator)
         }
     }
 }
@@ -305,11 +260,12 @@ fun EmberBottomBar(
     onSelectTab: (EmberTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = 1.dp, color = EmberColors.Border)
+        HorizontalDivider(thickness = 1.dp, color = c.separator)
         NavigationBar(
-            containerColor = EmberColors.SecondaryBackground,
-            contentColor = EmberColors.PrimaryText,
+            containerColor = c.surface,
+            contentColor = c.label,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets.navigationBars
         ) {
@@ -329,16 +285,17 @@ fun EmberBottomBar(
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmberColors.PrimaryBright,
-                        selectedTextColor = EmberColors.PrimaryBright,
-                        indicatorColor = EmberColors.ElevatedCard,
-                        unselectedIconColor = EmberColors.MutedText,
-                        unselectedTextColor = EmberColors.MutedText
+                        selectedIconColor = c.accentGraphic,
+                        selectedTextColor = c.accentText,
+                        indicatorColor = c.accentSoft,
+                        unselectedIconColor = c.label3,
+                        unselectedTextColor = c.label3
                     )
                 )
             }
@@ -356,9 +313,10 @@ fun EmberNavigationDrawerSheet(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     ModalDrawerSheet(
-        drawerContainerColor = EmberColors.SecondaryBackground,
-        drawerContentColor = EmberColors.PrimaryText,
+        drawerContainerColor = c.surface,
+        drawerContentColor = c.label,
         modifier = modifier.widthIn(max = 310.dp)
     ) {
         Column(
@@ -366,28 +324,28 @@ fun EmberNavigationDrawerSheet(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .padding(horizontal = 16.dp, vertical = 24.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
-                EmberBrandMark(size = 34.dp)
+                EmberBrandMark(size = 32.dp)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
                         text = "EMBER",
                         style = MaterialTheme.typography.titleLarge,
-                        color = EmberColors.PrimaryText
+                        color = c.label
                     )
                     Text(
                         text = if (isGuest) {
-                            "${userDisplayName.ifBlank { "Guest" }} • On this device"
+                            "${userDisplayName.ifBlank { "Guest" }} (On this device)"
                         } else {
                             userDisplayName.ifBlank { "Private Sanctuary" }
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.SecondaryText,
+                        color = c.label2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -395,13 +353,13 @@ fun EmberNavigationDrawerSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = EmberColors.Border)
+            HorizontalDivider(color = c.separator)
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "PRACTICE & GROWTH",
                 style = MaterialTheme.typography.labelSmall,
-                color = EmberColors.MutedText,
+                color = c.label3,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
@@ -434,14 +392,14 @@ fun EmberNavigationDrawerSheet(
                 onClick = { onNavigate("challenges") }
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = EmberColors.Border)
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(color = c.separator)
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "PLANNED MODULES",
                 style = MaterialTheme.typography.labelSmall,
-                color = EmberColors.MutedText,
+                color = c.label3,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
@@ -463,8 +421,8 @@ fun EmberNavigationDrawerSheet(
             )
 
             Spacer(modifier = Modifier.weight(1f))
-            HorizontalDivider(color = EmberColors.Border)
-            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = c.separator)
+            Spacer(modifier = Modifier.height(16.dp))
 
             DrawerItemRow(
                 label = "Settings",
@@ -504,6 +462,7 @@ private fun DrawerItemRow(
     badgeText: String? = null,
     onClick: () -> Unit
 ) {
+    val c = HarborSteelTheme.colors
     NavigationDrawerItem(
         label = {
             Row(
@@ -518,14 +477,14 @@ private fun DrawerItemRow(
                 )
                 if (badgeText != null) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = EmberColors.Card,
-                        border = BorderStroke(1.dp, EmberColors.Border)
+                        shape = RoundedCornerShape(HarborRadii.Chip),
+                        color = c.surface2,
+                        border = BorderStroke(1.dp, c.separator)
                     ) {
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmberColors.MutedText,
+                            color = c.label3,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -542,14 +501,14 @@ private fun DrawerItemRow(
             )
         },
         colors = NavigationDrawerItemDefaults.colors(
-            selectedContainerColor = EmberColors.ElevatedCard,
-            selectedIconColor = EmberColors.PrimaryBright,
-            selectedTextColor = EmberColors.PrimaryText,
+            selectedContainerColor = c.accentSoft,
+            selectedIconColor = c.accentGraphic,
+            selectedTextColor = c.accentText,
             unselectedContainerColor = Color.Transparent,
-            unselectedIconColor = EmberColors.SecondaryText,
-            unselectedTextColor = EmberColors.SecondaryText
+            unselectedIconColor = c.label2,
+            unselectedTextColor = c.label2
         ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(HarborRadii.Button),
         modifier = Modifier
             .padding(vertical = 2.dp)
             .testTag(tag)
@@ -559,9 +518,9 @@ private fun DrawerItemRow(
 @Composable
 fun EmberCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = EmberColors.Card,
-    borderColor: Color = EmberColors.Border,
-    cornerRadius: Dp = 20.dp,
+    containerColor: Color = HarborSteelTheme.colors.surface,
+    borderColor: Color = HarborSteelTheme.colors.separator,
+    cornerRadius: Dp = HarborRadii.Surface,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -584,18 +543,19 @@ fun EmberPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    containerColor: Color = EmberColors.Primary,
-    contentColor: Color = EmberColors.OnPrimaryDark
+    containerColor: Color = HarborSteelTheme.colors.accent,
+    contentColor: Color = HarborSteelTheme.colors.accentOn
 ) {
+    val c = HarborSteelTheme.colors
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(HarborRadii.Button),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = EmberColors.ElevatedCard,
-            disabledContentColor = EmberColors.MutedText
+            disabledContainerColor = c.surface2,
+            disabledContentColor = c.label3
         ),
         modifier = modifier.height(48.dp)
     ) {
@@ -612,15 +572,18 @@ fun EmberSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    borderColor: Color = EmberColors.Border,
-    contentColor: Color = EmberColors.PrimaryText
+    borderColor: Color = HarborSteelTheme.colors.borderCtrl,
+    contentColor: Color = HarborSteelTheme.colors.label
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(HarborRadii.Button),
         border = BorderStroke(1.dp, borderColor),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = HarborSteelTheme.colors.surface,
+            contentColor = contentColor
+        ),
         modifier = modifier.height(48.dp)
     ) {
         Text(
@@ -639,40 +602,33 @@ fun EmberEmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
+    val c = HarborSteelTheme.colors
     EmberCard(
         modifier = modifier,
-        containerColor = EmberColors.Card,
+        containerColor = c.surface,
         contentPadding = PaddingValues(24.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(EmberColors.ElevatedCard),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = EmberColors.Primary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = c.accentGraphic,
+                modifier = Modifier.size(28.dp)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = EmberColors.PrimaryText
+                color = c.label
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = EmberColors.SecondaryText
+                color = c.label2
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -687,21 +643,22 @@ fun EmberLoadingState(
     message: String = "Syncing your sanctuary...",
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(
-                color = EmberColors.Primary,
-                trackColor = EmberColors.ElevatedCard,
+                color = c.accentGraphic,
+                trackColor = c.surface2,
                 strokeWidth = 3.dp
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = EmberColors.SecondaryText
+                color = c.label2
             )
         }
     }
@@ -713,6 +670,7 @@ fun EmberErrorState(
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -720,27 +678,28 @@ fun EmberErrorState(
         contentAlignment = Alignment.Center
     ) {
         EmberCard(
-            borderColor = EmberColors.DangerCoral.copy(alpha = 0.5f),
+            containerColor = c.dangerSoft,
+            borderColor = c.danger,
             contentPadding = PaddingValues(24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.ErrorOutline,
                     contentDescription = null,
-                    tint = EmberColors.DangerCoral
+                    tint = c.dangerText
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Unable to load data",
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.PrimaryText
+                    color = c.dangerText
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = EmberColors.SecondaryText
+                color = c.label
             )
             if (onRetry != null) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -750,11 +709,41 @@ fun EmberErrorState(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF07131F)
+@Preview(showBackground = true)
 @Composable
-private fun EmberBrandComponentsPreview() {
-    EmberTheme {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun EmberBrandComponentsLightPreview() {
+    EmberTheme(darkTheme = false) {
+        Column(
+            modifier = Modifier
+                .background(HarborSteelTheme.colors.bg)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            EmberTopAppBar(
+                title = "Today",
+                onOpenDrawer = {},
+                onUrgeSupportClick = {},
+                onSettingsClick = {}
+            )
+            EmberEmptyState(
+                icon = Icons.Outlined.Book,
+                title = "No journal entries yet",
+                subtitle = "Capture your thoughts privately whenever clarity or tension arises."
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EmberBrandComponentsDarkPreview() {
+    EmberTheme(darkTheme = true) {
+        Column(
+            modifier = Modifier
+                .background(HarborSteelTheme.colors.bg)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             EmberTopAppBar(
                 title = "Today",
                 onOpenDrawer = {},

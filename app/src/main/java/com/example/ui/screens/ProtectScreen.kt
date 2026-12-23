@@ -253,7 +253,7 @@ fun ProtectScreen(
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (selected) EmberColors.PrimaryContainer else EmberColors.SecondaryBackground,
                             border = BorderStroke(
                                 1.dp,
@@ -410,7 +410,7 @@ fun ProtectScreen(
                             onNotify("Digital Wellbeing settings unavailable on this emulator.")
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = EmberColors.SecondaryBackground,
                     border = BorderStroke(1.dp, EmberColors.Border),
                     modifier = Modifier
@@ -451,7 +451,7 @@ fun ProtectScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = EmberColors.SecondaryBackground,
                     border = BorderStroke(1.dp, EmberColors.Border),
                     modifier = Modifier.fillMaxWidth()
@@ -490,7 +490,7 @@ fun ProtectScreen(
                                     Text(
                                         text = profile.websiteStatusEnum.label,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = EmberColors.MilestoneAmber,
+                                        color = EmberColors.WarnText,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -634,7 +634,7 @@ fun ProtectScreen(
                 ) {
                     Surface(
                         onClick = onOpenUrgeSupport,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = EmberColors.PrimaryContainer,
                         border = BorderStroke(1.dp, EmberColors.Primary.copy(alpha = 0.55f)),
                         modifier = Modifier
@@ -661,7 +661,7 @@ fun ProtectScreen(
                     }
                     Surface(
                         onClick = onOpenMeditation,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = EmberColors.TealContainer,
                         border = BorderStroke(1.dp, EmberColors.SuccessTeal.copy(alpha = 0.5f)),
                         modifier = Modifier
@@ -857,10 +857,10 @@ private fun ProtectToggleRow(
             modifier = Modifier.testTag(tag),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = EmberColors.OnPrimaryDark,
-                checkedTrackColor = EmberColors.Primary,
+                checkedTrackColor = EmberColors.SecondaryBlue,
                 uncheckedThumbColor = EmberColors.SecondaryText,
                 uncheckedTrackColor = EmberColors.ElevatedCard,
-                uncheckedBorderColor = EmberColors.Border
+                uncheckedBorderColor = EmberColors.ControlBorder
             )
         )
     }
@@ -889,8 +889,8 @@ private fun SetPinDialog(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     )
@@ -948,8 +948,8 @@ fun VerifyPinDialog(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     )
@@ -958,7 +958,7 @@ fun VerifyPinDialog(
                     Text(
                         text = "Incorrect PIN. Please try again.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.DangerCoral
+                        color = EmberColors.DangerText
                     )
                 }
             }

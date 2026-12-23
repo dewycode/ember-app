@@ -156,7 +156,7 @@ fun CommitmentSetupScreen(
                         val isSelected = duration == selectedDuration
                         Surface(
                             onClick = { selectedDuration = duration },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (isSelected) EmberColors.PrimaryContainer else EmberColors.SecondaryBackground,
                             border = BorderStroke(
                                 1.dp,
@@ -181,7 +181,7 @@ fun CommitmentSetupScreen(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "${selectedDuration.label} — ${selectedDuration.subtitle}.",
+                    text = "${selectedDuration.label}: ${selectedDuration.subtitle}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.MutedText
                 )
@@ -208,7 +208,7 @@ fun CommitmentSetupScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(EmberColors.SecondaryBackground)
                             .clickable {
                                 if (type == ProtectionPermissionType.ACCESSIBILITY && !checked && !disclosureAccepted) {
@@ -622,10 +622,10 @@ fun CommitmentDashboardScreen(
                             text = if (record?.isDeviceOwnerSupported == true) {
                                 "Device owner mode detected on this managed device."
                             } else {
-                                "Ordinary Device Admin only — adds a deactivation step and does NOT prevent uninstall."
+                                "Ordinary Device Admin only: adds a deactivation step and does NOT prevent uninstall."
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmberColors.MilestoneAmber
+                            color = EmberColors.WarnText
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
@@ -765,7 +765,7 @@ fun CommitmentDashboardScreen(
                     },
                     modifier = Modifier.testTag("commitment_confirm_end_early")
                 ) {
-                    Text("End Commitment", color = EmberColors.DangerCoral)
+                    Text("End Commitment", color = EmberColors.DangerText)
                 }
             },
             dismissButton = {
@@ -859,7 +859,7 @@ fun CommitmentCompletionScreen(
             Box(
                 modifier = Modifier
                     .size(72.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(EmberColors.TealContainer),
                 contentAlignment = Alignment.Center
             ) {

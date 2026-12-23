@@ -79,7 +79,7 @@ fun PermissionStateBadge(
     }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = bg,
         border = BorderStroke(1.dp, border),
         modifier = modifier

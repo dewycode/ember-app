@@ -198,7 +198,7 @@ fun CustomDnsProviderSection(
                         Text(
                             text = preset.hostname,
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmberColors.Primary
+                            color = EmberColors.PrimaryBright
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -238,7 +238,7 @@ fun CustomDnsProviderSection(
             isError = liveValidation != null && !liveValidation.isValid,
             supportingText = {
                 if (liveValidation != null && !liveValidation.isValid) {
-                    Text(liveValidation.errorMessage.orEmpty(), color = EmberColors.DangerCoral)
+                    Text(liveValidation.errorMessage.orEmpty(), color = EmberColors.DangerText)
                 }
             },
             shape = RoundedCornerShape(12.dp),
@@ -472,7 +472,7 @@ fun LocalVpnSection(
             isError = domainValidation != null && !domainValidation.isValid,
             supportingText = {
                 if (domainValidation != null && !domainValidation.isValid) {
-                    Text(domainValidation.errorMessage.orEmpty(), color = EmberColors.DangerCoral)
+                    Text(domainValidation.errorMessage.orEmpty(), color = EmberColors.DangerText)
                 }
             },
             shape = RoundedCornerShape(12.dp),
@@ -498,7 +498,7 @@ fun LocalVpnSection(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 dashboard.customRules.forEach { rule ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = EmberColors.SecondaryBackground,
                         border = BorderStroke(1.dp, EmberColors.Border),
                         modifier = Modifier.fillMaxWidth()
@@ -651,7 +651,7 @@ fun KeywordShieldSection(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 dashboard.keywordRules.forEach { rule ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = EmberColors.SecondaryBackground,
                         border = BorderStroke(1.dp, EmberColors.Border),
                         modifier = Modifier.fillMaxWidth()
@@ -704,7 +704,7 @@ fun KeywordShieldSection(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SupportedBrowserCatalog.browsers.forEach { browser ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = EmberColors.SecondaryBackground,
                         border = BorderStroke(1.dp, EmberColors.Border),
                         modifier = Modifier.fillMaxWidth()
@@ -849,8 +849,8 @@ private fun HonestLimitationNote(text: String) {
 
 @Composable
 private fun emberFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = EmberColors.Primary,
-    unfocusedBorderColor = EmberColors.Border,
+    focusedBorderColor = EmberColors.FocusRing,
+    unfocusedBorderColor = EmberColors.ControlBorder,
     focusedTextColor = EmberColors.PrimaryText,
     unfocusedTextColor = EmberColors.PrimaryText
 )
@@ -866,8 +866,8 @@ private fun emberChipColors() = FilterChipDefaults.filterChipColors(
 @Composable
 private fun emberSwitchColors() = SwitchDefaults.colors(
     checkedThumbColor = EmberColors.OnPrimaryDark,
-    checkedTrackColor = EmberColors.Primary,
+    checkedTrackColor = EmberColors.SecondaryBlue,
     uncheckedThumbColor = EmberColors.SecondaryText,
     uncheckedTrackColor = EmberColors.ElevatedCard,
-    uncheckedBorderColor = EmberColors.Border
+    uncheckedBorderColor = EmberColors.ControlBorder
 )

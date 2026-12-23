@@ -91,8 +91,8 @@ fun ResetConfirmationDialog(
                     label = { Text("Trigger or reflection note (optional)") },
                     minLines = 2,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     )
@@ -122,7 +122,7 @@ fun ResetConfirmationDialog(
                 onClick = { onConfirmReset(note, restartNow) },
                 modifier = Modifier.testTag("confirm_reset_button")
             ) {
-                Text("Confirm Reset", color = EmberColors.DangerCoral)
+                Text("Confirm Reset", color = EmberColors.DangerText)
             }
         },
         dismissButton = {
@@ -251,8 +251,8 @@ fun SupportCompletionDialog(
                     label = { Text("Quick note (optional)") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     )
@@ -293,7 +293,7 @@ fun AchievementDetailDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = if (isUnlocked) EmberColors.AmberContainer else EmberColors.SecondaryBackground,
                     border = BorderStroke(
                         1.dp,

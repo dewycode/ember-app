@@ -103,7 +103,7 @@ fun GuestMigrationScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            CircularProgressIndicator(color = EmberColors.Primary)
+                            CircularProgressIndicator(color = EmberColors.SecondaryBlue)
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
                                 text = state.statusLabel.ifBlank { "Checking your Google account..." },
@@ -146,8 +146,8 @@ fun GuestMigrationScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         LinearProgressIndicator(
                             progress = { progress },
-                            color = EmberColors.Primary,
-                            trackColor = EmberColors.Card,
+                            color = EmberColors.SecondaryBlue,
+                            trackColor = EmberColors.ElevatedCard,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
@@ -185,9 +185,9 @@ fun GuestMigrationScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "Sync Interrupted — Guest Data Intact",
+                                        text = "Sync Interrupted (Guest Data Intact)",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = EmberColors.DangerCoral
+                                        color = EmberColors.DangerText
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
@@ -215,7 +215,7 @@ fun GuestMigrationScreen(
                             Text(
                                 text = "Existing Google Account Data",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = EmberColors.MilestoneAmber
+                                color = EmberColors.WarnText
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             SummaryMetricsText(state.cloudSummary)
@@ -385,7 +385,7 @@ private fun StrategyOptionRow(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = if (selected) EmberColors.PrimaryContainer else EmberColors.SecondaryBackground,
         border = BorderStroke(1.dp, if (selected) EmberColors.PrimaryBright else EmberColors.Border),
         modifier = Modifier

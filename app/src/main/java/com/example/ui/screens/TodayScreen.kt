@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,8 +53,9 @@ import com.example.ui.components.EmberPrimaryButton
 import com.example.ui.components.HabitProgressCard
 import com.example.ui.components.StreakHeroRing
 import com.example.ui.components.WeeklyActivityStrip
-import com.example.ui.theme.EmberColors
 import com.example.ui.theme.EmberTheme
+import com.example.ui.theme.HarborRadii
+import com.example.ui.theme.HarborSteelTheme
 import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
@@ -113,10 +113,12 @@ fun TodayScreen(
 
     val bestSeconds = maxOf(profile.bestStreakSeconds, streak.totalSeconds)
 
+    val c = HarborSteelTheme.colors
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(EmberColors.Background),
+            .background(c.bg),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -137,43 +139,44 @@ fun TodayScreen(
                     Text(
                         text = if (profile.displayName.isNotBlank()) "$greeting, ${profile.displayName}" else greeting,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = EmberColors.PrimaryText,
+                        color = c.label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = formattedDate,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.SecondaryText
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = c.label2
                     )
                 }
+                val protectActive = profile.protectModeEnum.name != "OFF"
                 Surface(
                     onClick = onOpenProtect,
-                    shape = RoundedCornerShape(12.dp),
-                    color = EmberColors.Card,
+                    shape = RoundedCornerShape(HarborRadii.Chip),
+                    color = if (protectActive) c.accentSoft else c.surface,
                     border = BorderStroke(
                         1.dp,
-                        if (profile.protectModeEnum.name == "OFF") EmberColors.Border else EmberColors.Primary.copy(alpha = 0.55f)
+                        if (protectActive) c.accentGraphic else c.separator
                     ),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("today_protect_shortcut")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Shield,
                             contentDescription = "Open Protect settings",
-                            tint = if (profile.protectModeEnum.name == "OFF") EmberColors.MutedText else EmberColors.PrimaryBright,
-                            modifier = Modifier.size(14.dp)
+                            tint = if (protectActive) c.accentGraphic else c.label3,
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Protect: ${profile.protectModeEnum.label}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (profile.protectModeEnum.name == "OFF") EmberColors.MutedText else EmberColors.PrimaryBright
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (protectActive) c.accentText else c.label2
                         )
                     }
                 }
@@ -197,17 +200,17 @@ fun TodayScreen(
 
             // Hero Streak Card
             EmberCard(
-                containerColor = EmberColors.Card,
-                borderColor = EmberColors.Border,
-                cornerRadius = 22.dp,
-                contentPadding = PaddingValues(20.dp)
+                containerColor = c.surface,
+                borderColor = c.separator,
+                cornerRadius = HarborRadii.Surface,
+                contentPadding = PaddingValues(16.dp)
             ) {
                 Text(
                     text = "Your progress, one day at a time.",
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -224,14 +227,14 @@ fun TodayScreen(
                 ) {
                     if (streak.isActive) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = EmberColors.ElevatedCard,
-                            border = BorderStroke(1.dp, EmberColors.Border)
+                            shape = RoundedCornerShape(HarborRadii.Chip),
+                            color = c.surface2,
+                            border = BorderStroke(1.dp, c.separator)
                         ) {
                             Text(
                                 text = streak.remainingToNext24hLabel,
                                 style = MaterialTheme.typography.labelMedium.tabular(),
-                                color = EmberColors.PrimaryBright,
+                                color = c.accentText,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
@@ -254,14 +257,14 @@ fun TodayScreen(
                 ) {
                     StatSubTile(
                         icon = Icons.Outlined.EmojiEvents,
-                        iconTint = EmberColors.MilestoneAmber,
+                        iconTint = c.warn,
                         label = "Best Streak",
                         value = EmberViewModel.formatDurationShort(bestSeconds),
                         modifier = Modifier.weight(1f)
                     )
                     StatSubTile(
                         icon = Icons.Outlined.History,
-                        iconTint = EmberColors.SecondaryBlue,
+                        iconTint = c.accentGraphic,
                         label = "Previous Streak",
                         value = EmberViewModel.formatDurationShort(profile.previousStreakSeconds),
                         modifier = Modifier.weight(1f)
@@ -278,14 +281,14 @@ fun TodayScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Refresh,
                                 contentDescription = null,
-                                tint = EmberColors.MutedText,
+                                tint = c.label3,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Log Reset",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = EmberColors.MutedText
+                                color = c.label2
                             )
                         }
                     }
@@ -302,12 +305,12 @@ fun TodayScreen(
                     Text(
                         text = "Weekly Activity",
                         style = MaterialTheme.typography.titleSmall,
-                        color = EmberColors.PrimaryText
+                        color = c.label
                     )
                     Text(
                         text = "Elapsed & daily habits",
                         style = MaterialTheme.typography.labelSmall,
-                        color = EmberColors.MutedText
+                        color = c.label3
                     )
                 }
                 Spacer(modifier = Modifier.height(14.dp))
@@ -319,67 +322,49 @@ fun TodayScreen(
                 )
             }
 
-            // Primary Action: Prominent Urge Support Card
-            Box(
+            // Primary Action: Flat Harbor Steel Urge Support Card (no gradient, no square icon box)
+            Surface(
+                onClick = onOpenUrgeSupport,
+                shape = RoundedCornerShape(HarborRadii.Surface),
+                color = c.accentSoft,
+                border = BorderStroke(1.dp, c.accentGraphic),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(EmberColors.PrimaryContainer, EmberColors.ElevatedCard)
-                        )
-                    )
-                    .border(1.dp, EmberColors.Primary.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                    .testTag("today_urge_support_card")
             ) {
-                Surface(
-                    onClick = onOpenUrgeSupport,
-                    color = androidx.compose.ui.graphics.Color.Transparent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("today_urge_support_card")
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(EmberColors.Primary.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Spa,
-                                contentDescription = null,
-                                tint = EmberColors.PrimaryBright,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Urge Support",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = EmberColors.PrimaryText
-                            )
-                            Text(
-                                text = "Pause. Reset your attention.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = EmberColors.PrimaryBright
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Outlined.ChevronRight,
-                            contentDescription = "Open Urge Support",
-                            tint = EmberColors.PrimaryBright
+                    Icon(
+                        imageVector = Icons.Outlined.Spa,
+                        contentDescription = null,
+                        tint = c.accentGraphic,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Urge Support",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = c.label
+                        )
+                        Text(
+                            text = "Pause. Reset your attention.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.accentText
                         )
                     }
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = "Open Urge Support",
+                        tint = c.accentText
+                    )
                 }
             }
 
             // Daily Habits
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -388,13 +373,13 @@ fun TodayScreen(
                     Text(
                         text = "Daily Habits",
                         style = MaterialTheme.typography.titleMedium,
-                        color = EmberColors.PrimaryText
+                        color = c.label
                     )
                     val doneCount = todayHabit?.completedCount ?: 0
                     Text(
                         text = "$doneCount / 3 completed",
                         style = MaterialTheme.typography.labelMedium.tabular(),
-                        color = if (doneCount == 3) EmberColors.SuccessTeal else EmberColors.SecondaryText
+                        color = if (doneCount == 3) c.accentText else c.label2
                     )
                 }
 
@@ -418,7 +403,7 @@ fun TodayScreen(
                 )
             }
 
-            // Secondary Section: Journal Shortcut, Weekly Consistency, Calm Motivational Message
+            // Secondary Section: Journal Shortcut, Weekly Consistency, Calm Message
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -427,59 +412,60 @@ fun TodayScreen(
                     modifier = Modifier
                         .weight(1f)
                         .testTag("today_journal_shortcut"),
+                    containerColor = c.surfaceReflect,
                     onClick = onOpenJournal,
-                    contentPadding = PaddingValues(14.dp)
+                    contentPadding = PaddingValues(16.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Book,
                         contentDescription = null,
-                        tint = EmberColors.Primary,
+                        tint = c.accentGraphic,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Private Journal",
                         style = MaterialTheme.typography.titleSmall,
-                        color = EmberColors.PrimaryText
+                        color = c.label
                     )
                     Text(
                         text = "${data.journalEntries.size} saved entries",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.SecondaryText
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = c.label2
                     )
                 }
 
                 EmberCard(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(14.dp)
+                    contentPadding = PaddingValues(16.dp)
                 ) {
                     Text(
                         text = "$weeklyConsistencyPct%",
                         style = MaterialTheme.typography.headlineSmall.tabular(),
-                        color = EmberColors.SuccessTeal
+                        color = c.accentText
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Weekly Consistency",
                         style = MaterialTheme.typography.titleSmall,
-                        color = EmberColors.PrimaryText
+                        color = c.label
                     )
                     Text(
                         text = "7-day habit average",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.SecondaryText
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = c.label2
                     )
                 }
             }
 
             EmberCard(
-                containerColor = EmberColors.SecondaryBackground,
+                containerColor = c.surface2,
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Text(
                     text = EmberCatalog.motivationalQuotes[quoteIndex],
                     style = MaterialTheme.typography.bodyMedium,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
             }
 
@@ -496,10 +482,11 @@ private fun StatSubTile(
     value: String,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = EmberColors.SecondaryBackground,
-        border = BorderStroke(1.dp, EmberColors.Border),
+        shape = RoundedCornerShape(HarborRadii.Surface),
+        color = c.surface2,
+        border = BorderStroke(1.dp, c.separator),
         modifier = modifier
     ) {
         Row(
@@ -517,14 +504,14 @@ private fun StatSubTile(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = EmberColors.MutedText,
+                    color = c.label3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleSmall.tabular(),
-                    color = EmberColors.PrimaryText,
+                    color = c.label,
                     maxLines = 1
                 )
             }
@@ -532,10 +519,10 @@ private fun StatSubTile(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF07131F, widthDp = 393)
+@Preview(showBackground = true, widthDp = 393)
 @Composable
 private fun TodayScreenPreview() {
-    EmberTheme {
+    EmberTheme(darkTheme = false) {
         TodayScreen(
             data = EmberDashboardData(
                 profile = SamplePreviewData.previewProfile,

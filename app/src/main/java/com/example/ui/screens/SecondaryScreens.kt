@@ -300,7 +300,7 @@ fun LessonsScreen(
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = EmberColors.ElevatedCard,
                             border = BorderStroke(1.dp, EmberColors.Border),
                             modifier = Modifier.fillMaxWidth()
@@ -435,7 +435,7 @@ fun ChallengesScreen(
             onClick = { showCreateDialog = true },
             containerColor = EmberColors.Primary,
             contentColor = EmberColors.OnPrimaryDark,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(20.dp)
@@ -463,8 +463,8 @@ fun ChallengesScreen(
                         label = { Text("Challenge title") },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmberColors.Primary,
-                            unfocusedBorderColor = EmberColors.Border,
+                            focusedBorderColor = EmberColors.FocusRing,
+                            unfocusedBorderColor = EmberColors.ControlBorder,
                             focusedTextColor = EmberColors.PrimaryText,
                             unfocusedTextColor = EmberColors.PrimaryText
                         )
@@ -475,8 +475,8 @@ fun ChallengesScreen(
                         label = { Text("Rules or focus (optional)") },
                         minLines = 2,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmberColors.Primary,
-                            unfocusedBorderColor = EmberColors.Border,
+                            focusedBorderColor = EmberColors.FocusRing,
+                            unfocusedBorderColor = EmberColors.ControlBorder,
                             focusedTextColor = EmberColors.PrimaryText,
                             unfocusedTextColor = EmberColors.PrimaryText
                         )
@@ -485,7 +485,7 @@ fun ChallengesScreen(
                         listOf(3, 7, 14, 30).forEach { target ->
                             Surface(
                                 onClick = { days = target },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = if (days == target) EmberColors.PrimaryContainer else EmberColors.SecondaryBackground,
                                 border = BorderStroke(1.dp, if (days == target) EmberColors.PrimaryBright else EmberColors.Border),
                                 modifier = Modifier.weight(1f)
@@ -571,10 +571,10 @@ fun SettingsScreen(
                     onValueChange = { if (it.length <= 40) nameField = it },
                     label = { Text("Display name") },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     ),
@@ -610,7 +610,7 @@ fun SettingsScreen(
                         onCheckedChange = { onUpdatePreferences(null, it) },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = EmberColors.OnPrimaryDark,
-                            checkedTrackColor = EmberColors.Primary,
+                            checkedTrackColor = EmberColors.SecondaryBlue,
                             uncheckedThumbColor = EmberColors.SecondaryText,
                             uncheckedTrackColor = EmberColors.ElevatedCard
                         )
@@ -670,7 +670,7 @@ fun SettingsScreen(
                         Text(
                             text = data.syncSummary.lastError,
                             style = MaterialTheme.typography.bodySmall,
-                            color = EmberColors.DangerCoral
+                            color = EmberColors.DangerText
                         )
                     }
                     if (data.syncSummary.pendingCount > 0) {
@@ -712,7 +712,7 @@ fun SettingsScreen(
                             modifier = Modifier.testTag("settings_journal_sync_switch"),
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = EmberColors.OnPrimaryDark,
-                                checkedTrackColor = EmberColors.Primary,
+                                checkedTrackColor = EmberColors.SecondaryBlue,
                                 uncheckedThumbColor = EmberColors.SecondaryText,
                                 uncheckedTrackColor = EmberColors.Card
                             )
@@ -803,7 +803,7 @@ fun SettingsScreen(
                         onDeleteLocalData()
                     }
                 ) {
-                    Text("Delete Local Data", color = EmberColors.DangerCoral)
+                    Text("Delete Local Data", color = EmberColors.DangerText)
                 }
             },
             dismissButton = {
@@ -831,7 +831,7 @@ fun SettingsScreen(
                         onDeleteAccountAndCloudData()
                     }
                 ) {
-                    Text("Delete Permanently", color = EmberColors.DangerCoral)
+                    Text("Delete Permanently", color = EmberColors.DangerText)
                 }
             },
             dismissButton = {
@@ -898,7 +898,7 @@ fun UnavailableModuleScreen(
             )
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = if (isAiMentor) "AI Mentor — Unavailable" else "Community — Not Yet Live",
+                text = if (isAiMentor) "AI Mentor (Unavailable)" else "Community (Not Yet Live)",
                 style = MaterialTheme.typography.titleLarge,
                 color = EmberColors.PrimaryText
             )

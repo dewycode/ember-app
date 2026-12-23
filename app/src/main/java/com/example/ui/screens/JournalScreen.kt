@@ -64,7 +64,9 @@ import com.example.ui.components.EmberCard
 import com.example.ui.components.EmberEmptyState
 import com.example.ui.components.EmberPrimaryButton
 import com.example.ui.components.EmberSecondaryButton
-import com.example.ui.theme.EmberColors
+import com.example.ui.theme.HarborRadii
+import com.example.ui.theme.HarborSteelTheme
+import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
 import java.text.SimpleDateFormat
@@ -131,32 +133,34 @@ fun JournalScreen(
         return
     }
 
+    val c = HarborSteelTheme.colors
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(EmberColors.Background),
+            .background(c.bg),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
             // 4-Section Selector: Journal, Notes, Tasks, Schedule
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 JournalSection.entries.forEach { section ->
                     val selected = section == activeSection
                     Surface(
                         onClick = { activeSection = section },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) EmberColors.PrimaryContainer else EmberColors.Card,
+                        shape = RoundedCornerShape(HarborRadii.Button),
+                        color = if (selected) c.accentSoft else c.surface,
                         border = BorderStroke(
                             1.dp,
-                            if (selected) EmberColors.PrimaryBright else EmberColors.Border
+                            if (selected) c.accentGraphic else c.separator
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -167,7 +171,7 @@ fun JournalScreen(
                             Text(
                                 text = section.label,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) EmberColors.PrimaryBright else EmberColors.SecondaryText,
+                                color = if (selected) c.accentText else c.label2,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -176,7 +180,7 @@ fun JournalScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
                 value = searchQuery,
@@ -186,7 +190,7 @@ fun JournalScreen(
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = EmberColors.MutedText
+                        tint = c.label3
                     )
                 },
                 trailingIcon = {
@@ -195,20 +199,20 @@ fun JournalScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Close,
                                 contentDescription = "Clear search",
-                                tint = EmberColors.MutedText
+                                tint = c.label3
                             )
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(HarborRadii.Input),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = EmberColors.Card,
-                    unfocusedContainerColor = EmberColors.Card,
-                    focusedBorderColor = EmberColors.Primary,
-                    unfocusedBorderColor = EmberColors.Border,
-                    focusedTextColor = EmberColors.PrimaryText,
-                    unfocusedTextColor = EmberColors.PrimaryText
+                    focusedContainerColor = c.surfaceReflect,
+                    unfocusedContainerColor = c.surfaceReflect,
+                    focusedBorderColor = c.focusRing,
+                    unfocusedBorderColor = c.borderCtrl,
+                    focusedTextColor = c.label,
+                    unfocusedTextColor = c.label
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -280,12 +284,12 @@ fun JournalScreen(
                 editingEntry = null
                 showEditor = true
             },
-            containerColor = EmberColors.Primary,
-            contentColor = EmberColors.OnPrimaryDark,
-            shape = RoundedCornerShape(18.dp),
+            containerColor = c.accent,
+            contentColor = c.accentOn,
+            shape = RoundedCornerShape(HarborRadii.Button),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp)
+                .padding(16.dp)
                 .testTag("journal_fab_create")
         ) {
             Icon(
@@ -300,15 +304,15 @@ fun JournalScreen(
         val label = entryToDelete.title.ifBlank { entryToDelete.sectionEnum.label }
         AlertDialog(
             onDismissRequest = { pendingDeleteEntry = null },
-            containerColor = EmberColors.Card,
-            titleContentColor = EmberColors.PrimaryText,
-            textContentColor = EmberColors.SecondaryText,
+            containerColor = c.surface,
+            titleContentColor = c.label,
+            textContentColor = c.label2,
             title = { Text("Delete entry?") },
             text = {
                 Text(
                     text = "\"$label\" will be removed from this device${if (data.isGuest || entryToDelete.id in data.localOnlyJournalIds) "." else " and synced cloud storage."}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
             },
             confirmButton = {
@@ -320,7 +324,7 @@ fun JournalScreen(
                     },
                     modifier = Modifier.testTag("journal_delete_confirm")
                 ) {
-                    Text("Delete", color = EmberColors.DangerCoral)
+                    Text("Delete entry", color = c.dangerText)
                 }
             },
             dismissButton = {
@@ -328,7 +332,7 @@ fun JournalScreen(
                     onClick = { pendingDeleteEntry = null },
                     modifier = Modifier.testTag("journal_delete_cancel")
                 ) {
-                    Text("Cancel", color = EmberColors.SecondaryText)
+                    Text("Cancel", color = c.label2)
                 }
             }
         )
@@ -344,9 +348,13 @@ private fun JournalEntryCard(
     onToggleTask: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val c = HarborSteelTheme.colors
     EmberCard(
+        containerColor = c.surfaceReflect,
+        borderColor = c.separator,
+        cornerRadius = HarborRadii.Surface,
         onClick = onClick,
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(16.dp),
         modifier = Modifier.testTag("journal_card_${entry.id}")
     ) {
         Row(
@@ -354,14 +362,11 @@ private fun JournalEntryCard(
             verticalAlignment = Alignment.Top
         ) {
             if (entry.sectionEnum == JournalSection.TASK) {
-                IconButton(
-                    onClick = onToggleTask,
-                    modifier = Modifier.size(48.dp)
-                ) {
+                IconButton(onClick = onToggleTask) {
                     Icon(
                         imageVector = if (entry.taskCompleted) Icons.Filled.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
                         contentDescription = if (entry.taskCompleted) "Task completed" else "Complete task",
-                        tint = if (entry.taskCompleted) EmberColors.SuccessTeal else EmberColors.Primary
+                        tint = if (entry.taskCompleted) c.accentGraphic else c.borderCtrl
                     )
                 }
             }
@@ -373,20 +378,20 @@ private fun JournalEntryCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isLocalOnly) "$formattedTimestamp • Device only" else formattedTimestamp,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EmberColors.MutedText
+                        text = if (isLocalOnly) "$formattedTimestamp (Device only)" else formattedTimestamp,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = c.label3
                     )
                     if (entry.mood.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = EmberColors.ElevatedCard,
-                            border = BorderStroke(1.dp, EmberColors.Border)
+                            shape = RoundedCornerShape(HarborRadii.Chip),
+                            color = c.accentSoft,
+                            border = BorderStroke(1.dp, c.separator)
                         ) {
                             Text(
                                 text = entry.mood,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = EmberColors.PrimaryBright,
+                                color = c.accentText,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -394,7 +399,7 @@ private fun JournalEntryCard(
                 }
 
                 if (entry.title.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = entry.title,
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -403,8 +408,8 @@ private fun JournalEntryCard(
                             } else TextDecoration.None
                         ),
                         color = if (entry.sectionEnum == JournalSection.TASK && entry.taskCompleted) {
-                            EmberColors.MutedText
-                        } else EmberColors.PrimaryText,
+                            c.label3
+                        } else c.label,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -415,7 +420,7 @@ private fun JournalEntryCard(
                     Text(
                         text = entry.body,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = EmberColors.SecondaryText,
+                        color = c.label2,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -432,41 +437,38 @@ private fun JournalEntryCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.EventNote,
                             contentDescription = null,
-                            tint = EmberColors.Primary,
+                            tint = c.accentGraphic,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = listOf(entry.scheduledDateKey, entry.dueTimeLabel)
                                 .filter { it.isNotBlank() }
-                                .joinToString(" • "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = EmberColors.PrimaryBright
+                                .joinToString(", "),
+                            style = MaterialTheme.typography.labelSmall.tabular(),
+                            color = c.accentText
                         )
                         if (entry.reminderMinutesBefore > 0L) {
                             Icon(
                                 imageVector = Icons.Outlined.Alarm,
                                 contentDescription = null,
-                                tint = EmberColors.MilestoneAmber,
+                                tint = c.warn,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "${entry.reminderMinutesBefore}m prior",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = EmberColors.MilestoneAmber
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = c.warnText
                             )
                         }
                     }
                 }
             }
 
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(48.dp)
-            ) {
+            IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.DeleteOutline,
                     contentDescription = "Delete entry",
-                    tint = EmberColors.MutedText,
+                    tint = c.label3,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -526,12 +528,13 @@ fun JournalEditorScreen(
 
     BackHandler { requestClose() }
 
+    val c = HarborSteelTheme.colors
     val moods = listOf("Steady", "Calm", "Focused", "Restless", "Tired", "Grateful")
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(EmberColors.Background)
+            .background(c.bg)
             .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -541,7 +544,7 @@ fun JournalEditorScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -551,31 +554,32 @@ fun JournalEditorScreen(
                 Text(
                     text = if (existingEntry == null) "New ${section.label}" else "Edit ${section.label}",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = EmberColors.PrimaryText
+                    color = c.label
                 )
-                IconButton(onClick = requestClose, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = requestClose) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = "Close editor",
-                        tint = EmberColors.SecondaryText
+                        tint = c.label2
                     )
                 }
             }
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 JournalSection.entries.forEach { s ->
                     FilterChip(
                         selected = s == section,
                         onClick = { section = s },
+                        shape = RoundedCornerShape(HarborRadii.Chip),
                         label = { Text(s.label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = EmberColors.PrimaryContainer,
-                            selectedLabelColor = EmberColors.PrimaryBright,
-                            containerColor = EmberColors.Card,
-                            labelColor = EmberColors.SecondaryText
+                            selectedContainerColor = c.accentSoft,
+                            selectedLabelColor = c.accentText,
+                            containerColor = c.surface,
+                            labelColor = c.label2
                         )
                     )
                 }
@@ -586,12 +590,14 @@ fun JournalEditorScreen(
                 onValueChange = { if (it.length <= 140) title = it },
                 label = { Text("Title") },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(HarborRadii.Input),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmberColors.Primary,
-                    unfocusedBorderColor = EmberColors.Border,
-                    focusedTextColor = EmberColors.PrimaryText,
-                    unfocusedTextColor = EmberColors.PrimaryText
+                    focusedContainerColor = c.surfaceReflect,
+                    unfocusedContainerColor = c.surfaceReflect,
+                    focusedBorderColor = c.focusRing,
+                    unfocusedBorderColor = c.borderCtrl,
+                    focusedTextColor = c.label,
+                    unfocusedTextColor = c.label
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -603,12 +609,14 @@ fun JournalEditorScreen(
                 onValueChange = { if (it.length <= 4000) body = it },
                 label = { Text(if (section == JournalSection.TASK) "Details or steps" else "Write privately...") },
                 minLines = 5,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(HarborRadii.Input),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmberColors.Primary,
-                    unfocusedBorderColor = EmberColors.Border,
-                    focusedTextColor = EmberColors.PrimaryText,
-                    unfocusedTextColor = EmberColors.PrimaryText
+                    focusedContainerColor = c.surfaceReflect,
+                    unfocusedContainerColor = c.surfaceReflect,
+                    focusedBorderColor = c.focusRing,
+                    unfocusedBorderColor = c.borderCtrl,
+                    focusedTextColor = c.label,
+                    unfocusedTextColor = c.label
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -619,23 +627,24 @@ fun JournalEditorScreen(
                 Text(
                     text = "Mood Indicator (Optional)",
                     style = MaterialTheme.typography.labelMedium,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     moods.forEach { m ->
                         val selected = mood == m
                         FilterChip(
                             selected = selected,
                             onClick = { mood = if (selected) "" else m },
+                            shape = RoundedCornerShape(HarborRadii.Chip),
                             label = { Text(m) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EmberColors.TealContainer,
-                                selectedLabelColor = EmberColors.SuccessTeal,
-                                containerColor = EmberColors.Card,
-                                labelColor = EmberColors.SecondaryText
+                                selectedContainerColor = c.accentSoft,
+                                selectedLabelColor = c.accentText,
+                                containerColor = c.surface,
+                                labelColor = c.label2
                             )
                         )
                     }
@@ -645,19 +654,21 @@ fun JournalEditorScreen(
             if (section == JournalSection.SCHEDULE || section == JournalSection.TASK) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
                         value = scheduledDateKey,
                         onValueChange = { if (it.length <= 16) scheduledDateKey = it },
                         label = { Text("Date (YYYY-MM-DD)") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(HarborRadii.Input),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmberColors.Primary,
-                            unfocusedBorderColor = EmberColors.Border,
-                            focusedTextColor = EmberColors.PrimaryText,
-                            unfocusedTextColor = EmberColors.PrimaryText
+                            focusedContainerColor = c.surfaceReflect,
+                            unfocusedContainerColor = c.surfaceReflect,
+                            focusedBorderColor = c.focusRing,
+                            unfocusedBorderColor = c.borderCtrl,
+                            focusedTextColor = c.label,
+                            unfocusedTextColor = c.label
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -666,12 +677,14 @@ fun JournalEditorScreen(
                         onValueChange = { if (it.length <= 64) dueTimeLabel = it },
                         label = { Text("Time (e.g. 21:30)") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(HarborRadii.Input),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmberColors.Primary,
-                            unfocusedBorderColor = EmberColors.Border,
-                            focusedTextColor = EmberColors.PrimaryText,
-                            unfocusedTextColor = EmberColors.PrimaryText
+                            focusedContainerColor = c.surfaceReflect,
+                            unfocusedContainerColor = c.surfaceReflect,
+                            focusedBorderColor = c.focusRing,
+                            unfocusedBorderColor = c.borderCtrl,
+                            focusedTextColor = c.label,
+                            unfocusedTextColor = c.label
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -681,19 +694,20 @@ fun JournalEditorScreen(
                     Text(
                         text = "Reminder Lead Time",
                         style = MaterialTheme.typography.labelMedium,
-                        color = EmberColors.SecondaryText
+                        color = c.label2
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(0L to "At time", 15L to "15m before", 30L to "30m before").forEach { (mins, label) ->
                             FilterChip(
                                 selected = reminderMinutes == mins,
                                 onClick = { reminderMinutes = mins },
+                                shape = RoundedCornerShape(HarborRadii.Chip),
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmberColors.AmberContainer,
-                                    selectedLabelColor = EmberColors.MilestoneAmber,
-                                    containerColor = EmberColors.Card,
-                                    labelColor = EmberColors.SecondaryText
+                                    selectedContainerColor = c.warnSoft,
+                                    selectedLabelColor = c.warnText,
+                                    containerColor = c.surface,
+                                    labelColor = c.label2
                                 )
                             )
                         }
@@ -705,7 +719,7 @@ fun JournalEditorScreen(
                 Text(
                     text = "Add a title or note before saving.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.MutedText
+                    color = c.label3
                 )
             }
 
@@ -720,7 +734,7 @@ fun JournalEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 EmberPrimaryButton(
-                    text = "Save",
+                    text = "Save entry",
                     enabled = title.isNotBlank() || body.isNotBlank(),
                     onClick = {
                         onSave(section, title, body, mood, scheduledDateKey, dueTimeLabel, reminderMinutes)
@@ -736,15 +750,15 @@ fun JournalEditorScreen(
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            containerColor = EmberColors.Card,
-            titleContentColor = EmberColors.PrimaryText,
-            textContentColor = EmberColors.SecondaryText,
+            containerColor = c.surface,
+            titleContentColor = c.label,
+            textContentColor = c.label2,
             title = { Text("Discard unsaved changes?") },
             text = {
                 Text(
                     text = "Your edits have not been saved yet. Keep editing or discard them.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.SecondaryText
+                    color = c.label2
                 )
             },
             confirmButton = {
@@ -755,7 +769,7 @@ fun JournalEditorScreen(
                     },
                     modifier = Modifier.testTag("journal_discard_confirm")
                 ) {
-                    Text("Discard", color = EmberColors.DangerCoral)
+                    Text("Discard changes", color = c.dangerText)
                 }
             },
             dismissButton = {
@@ -763,7 +777,7 @@ fun JournalEditorScreen(
                     onClick = { showDiscardDialog = false },
                     modifier = Modifier.testTag("journal_discard_cancel")
                 ) {
-                    Text("Keep Editing", color = EmberColors.PrimaryBright)
+                    Text("Keep editing", color = c.accentText)
                 }
             }
         )

@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ember_bg_dark">#FF07131F</color>
-    <color name="ember_bg_secondary">#FF0A1927</color>
-    <color name="ember_primary">#FF49BDEB</color>
-    <color name="ember_teal">#FF48C7B3</color>
-    <color name="ember_amber">#FFF2BE68</color>
-    <color name="ember_coral">#FFE97D7D</color>
+    <color name="harbor_bg">#FFF4F4F2</color>
+    <color name="harbor_surface">#FFFCFCFB</color>
+    <color name="harbor_accent">#FF244268</color>
+    <color name="harbor_warn">#FF8D5812</color>
+    <color name="harbor_danger">#FF993230</color>
+    <!-- Legacy aliases kept pointing to Harbor Steel tokens -->
+    <color name="ember_bg_dark">#FFF4F4F2</color>
+    <color name="ember_bg_secondary">#FFFCFCFB</color>
+    <color name="ember_primary">#FF244268</color>
+    <color name="ember_teal">#FF244268</color>
+    <color name="ember_amber">#FF8D5812</color>
+    <color name="ember_coral">#FF993230</color>
 </resources>

@@ -121,8 +121,8 @@ fun MyselfChallengeDialog(
                     singleLine = true,
                     enabled = !isExpired && !outOfAttempts,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText,
                         focusedLabelColor = EmberColors.PrimaryBright,
@@ -136,7 +136,7 @@ fun MyselfChallengeDialog(
                     Text(
                         text = feedback!!,
                         style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.DangerCoral
+                        color = EmberColors.DangerText
                     )
                 }
             }
@@ -198,8 +198,8 @@ fun TimeDelayRequestDialog(
                     label = { Text("Optional note (why now?)") },
                     maxLines = 3,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     ),
@@ -253,7 +253,7 @@ fun FriendApprovalRequestDialog(
                     )
                 } else {
                     Text(
-                        text = "Changing ${feature.title} requires approval from ${partnerName.ifBlank { "your accountability partner" }}. Only the feature name and your optional note are shared — never browsing or message data.",
+                        text = "Changing ${feature.title} requires approval from ${partnerName.ifBlank { "your accountability partner" }}. Only the feature name and your optional note are shared, never browsing or message data.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EmberColors.SecondaryText
                     )
@@ -263,8 +263,8 @@ fun FriendApprovalRequestDialog(
                         label = { Text("Optional brief note") },
                         maxLines = 3,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = EmberColors.Primary,
-                            unfocusedBorderColor = EmberColors.Border,
+                            focusedBorderColor = EmberColors.FocusRing,
+                            unfocusedBorderColor = EmberColors.ControlBorder,
                             focusedTextColor = EmberColors.PrimaryText,
                             unfocusedTextColor = EmberColors.PrimaryText
                         ),
@@ -274,7 +274,7 @@ fun FriendApprovalRequestDialog(
                         Text(
                             text = "Partner unavailable? Start 24h Emergency Recovery",
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmberColors.MilestoneAmber
+                            color = EmberColors.WarnText
                         )
                     }
                 }
@@ -333,8 +333,8 @@ fun EmergencyRecoveryDialog(
                     label = { Text("Reason (optional)") },
                     maxLines = 2,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = EmberColors.Primary,
-                        unfocusedBorderColor = EmberColors.Border,
+                        focusedBorderColor = EmberColors.FocusRing,
+                        unfocusedBorderColor = EmberColors.ControlBorder,
                         focusedTextColor = EmberColors.PrimaryText,
                         unfocusedTextColor = EmberColors.PrimaryText
                     ),
@@ -344,10 +344,10 @@ fun EmergencyRecoveryDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(reason.ifBlank { "Emergency recovery — partner unavailable" }) },
+                onClick = { onConfirm(reason.ifBlank { "Emergency recovery: partner unavailable" }) },
                 modifier = Modifier.testTag("emergency_recovery_confirm")
             ) {
-                Text("Start 24h Recovery", color = EmberColors.MilestoneAmber)
+                Text("Start 24h Recovery", color = EmberColors.WarnText)
             }
         },
         dismissButton = {
@@ -385,7 +385,7 @@ fun AccountabilityEnableWarningDialog(
                 Text(
                     text = "EMBER cannot make itself impossible to uninstall on standard Android devices. If you ever get stuck in Friend Mode, a 24-hour Emergency Recovery option prevents permanent lockout.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.MilestoneAmber
+                    color = EmberColors.WarnText
                 )
             }
         },
@@ -473,7 +473,7 @@ fun TelegramSearchInfoDialog(onDismiss: () -> Unit) {
                     color = EmberColors.PrimaryText
                 )
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = EmberColors.SecondaryBackground,
                     border = BorderStroke(1.dp, EmberColors.Border),
                     modifier = Modifier.fillMaxWidth()

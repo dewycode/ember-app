@@ -164,7 +164,7 @@ fun JourneyScreen(
                     Text(
                         text = EmberViewModel.formatDurationShort(bestSeconds),
                         style = MaterialTheme.typography.headlineMedium.tabular(),
-                        color = EmberColors.MilestoneAmber
+                        color = EmberColors.WarnText
                     )
                     Text(
                         text = "All-time personal mark",
@@ -272,8 +272,8 @@ fun JourneyScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LegendChip(color = EmberColors.ElevatedCard, label = "Tracked")
-                LegendChip(color = EmberColors.Primary.copy(alpha = 0.55f), label = "1-2")
-                LegendChip(color = EmberColors.SuccessTeal.copy(alpha = 0.75f), label = "All 3")
+                LegendChip(color = EmberColors.SecondaryBlue.copy(alpha = 0.55f), label = "1-2")
+                LegendChip(color = EmberColors.Primary, label = "All 3")
                 LegendChip(color = EmberColors.DangerCoral.copy(alpha = 0.75f), label = "Reset")
             }
 
@@ -634,7 +634,7 @@ private fun DayHabitBadge(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = if (done) EmberColors.TealContainer else EmberColors.Card,
         border = BorderStroke(
             1.dp,
@@ -654,7 +654,7 @@ private fun DayHabitBadge(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (done) "${minutes.coerceAtLeast(1L)}m" else "—",
+                text = if (done) "${minutes.coerceAtLeast(1L)}m" else "--",
                 style = MaterialTheme.typography.labelSmall.tabular(),
                 color = if (done) EmberColors.PrimaryText else EmberColors.MutedText
             )

@@ -331,7 +331,7 @@ fun VpnConflictDialog(
                 onClick = onConfirmReplaceVpn,
                 modifier = Modifier.testTag("vpn_conflict_replace")
             ) {
-                Text("Replace Existing VPN", color = EmberColors.DangerCoral)
+                Text("Replace Existing VPN", color = EmberColors.DangerText)
             }
         },
         dismissButton = {

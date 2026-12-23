@@ -200,7 +200,7 @@ fun AccountabilityScreen(
                     val selected = dashboard.config.mode == mode
                     Surface(
                         onClick = { handleModeSelection(mode) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = if (selected) EmberColors.PrimaryContainer else EmberColors.Card,
                         border = BorderStroke(
                             1.dp,

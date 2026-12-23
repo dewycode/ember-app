@@ -232,7 +232,7 @@ private fun MemoryRecallExercise(onComplete: (Long) -> Unit) {
                                             else round += 1
                                         }
                                     } else {
-                                        statusText = "Resetting round—watch the sequence again"
+                                        statusText = "Resetting round: watch the sequence again"
                                         inputIndex = 0
                                         round = round
                                     }
@@ -283,12 +283,12 @@ private fun FindItFastExercise(onComplete: (Long) -> Unit) {
                             modifier = Modifier
                                 .weight(1f)
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(if (found) EmberColors.TealContainer else EmberColors.ElevatedCard)
                                 .border(
                                     1.dp,
                                     if (found) EmberColors.SuccessTeal.copy(alpha = 0.6f) else EmberColors.Border,
-                                    RoundedCornerShape(14.dp)
+                                    RoundedCornerShape(12.dp)
                                 )
                                 .clickable(enabled = !found) {
                                     if (num == nextTarget) {
@@ -336,7 +336,7 @@ private fun WordScrambleExercise(onComplete: (Long) -> Unit) {
         Text(
             text = "Word ${wordIdx + 1} of ${words.size}",
             style = MaterialTheme.typography.labelMedium.tabular(),
-            color = EmberColors.Primary
+            color = EmberColors.PrimaryBright
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -347,7 +347,7 @@ private fun WordScrambleExercise(onComplete: (Long) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = EmberColors.SecondaryBackground,
             border = BorderStroke(1.dp, EmberColors.Border),
             modifier = Modifier.fillMaxWidth()
@@ -399,14 +399,13 @@ private fun WordScrambleExercise(onComplete: (Long) -> Unit) {
 
 @Composable
 private fun StroopTestExercise(onComplete: (Long) -> Unit) {
-    val palette = remember {
-        listOf(
-            "OCEAN" to EmberColors.PrimaryBright,
-            "TEAL" to EmberColors.SuccessTeal,
-            "AMBER" to EmberColors.MilestoneAmber,
-            "CORAL" to EmberColors.DangerCoral
-        )
-    }
+    val c = com.example.ui.theme.HarborSteelTheme.colors
+    val palette = listOf(
+        "STEEL" to c.accentText,
+        "SLATE" to c.label2,
+        "OCHRE" to c.warnText,
+        "CRIMSON" to c.dangerText
+    )
     var round by remember { mutableIntStateOf(1) }
     var score by remember { mutableIntStateOf(0) }
     var wordIndex by remember(round) { mutableIntStateOf(Random.nextInt(palette.size)) }
@@ -419,7 +418,7 @@ private fun StroopTestExercise(onComplete: (Long) -> Unit) {
         Text(
             text = "Round $round of 6",
             style = MaterialTheme.typography.labelMedium.tabular(),
-            color = EmberColors.Primary
+            color = EmberColors.PrimaryBright
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -461,7 +460,7 @@ private fun StroopTestExercise(onComplete: (Long) -> Unit) {
                                 if (round >= 6) onComplete(score.toLong())
                                 else round += 1
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = EmberColors.ElevatedCard,
                             border = BorderStroke(1.dp, color.copy(alpha = 0.6f)),
                             modifier = Modifier
@@ -499,7 +498,7 @@ private fun MathBlitzExercise(onComplete: (Long) -> Unit) {
         Text(
             text = "Prompt $round of 6 • Score $score",
             style = MaterialTheme.typography.labelMedium.tabular(),
-            color = EmberColors.Primary
+            color = EmberColors.PrimaryBright
         )
         Spacer(modifier = Modifier.height(20.dp))
         Text(
@@ -655,7 +654,7 @@ private fun GroundingExercise(onComplete: () -> Unit) {
             val isDone = checked[idx]
             Surface(
                 onClick = { checked[idx] = !isDone },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = if (isDone) EmberColors.TealContainer else EmberColors.SecondaryBackground,
                 border = BorderStroke(
                     1.dp,

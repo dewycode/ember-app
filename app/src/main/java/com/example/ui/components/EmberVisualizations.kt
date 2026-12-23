@@ -2,7 +2,6 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -59,7 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.HabitDay
 import com.example.data.model.HabitType
-import com.example.ui.theme.EmberColors
+import com.example.ui.theme.HarborRadii
+import com.example.ui.theme.HarborSteelTheme
 import com.example.ui.theme.LocalReducedMotion
 import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.StreakBreakdown
@@ -72,16 +70,20 @@ fun StreakHeroRing(
     streak: StreakBreakdown,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     val reducedMotion = LocalReducedMotion.current
     val animatedProgress by animateFloatAsState(
         targetValue = if (streak.isActive) streak.progressToNext24h.coerceAtLeast(0.03f) else 0f,
         animationSpec = tween(durationMillis = if (reducedMotion) 0 else 450),
         label = "streakRingProgress"
     )
+    val frameColor = c.separator
+    val trackColor = c.surface2
+    val progressColor = c.accentGraphic
 
     Box(
         modifier = modifier
-            .size(216.dp)
+            .size(208.dp)
             .semantics {
                 contentDescription = if (streak.isActive) {
                     "Current streak ${streak.days} days ${streak.hours} hours ${streak.minutes} minutes"
@@ -92,14 +94,14 @@ fun StreakHeroRing(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val strokePx = 12.dp.toPx()
+            val strokePx = 10.dp.toPx()
             val inset = strokePx / 2f + 6.dp.toPx()
             val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
             val topLeft = Offset(inset, inset)
 
-            // Outer hairline frame
+            // Subtle hairline outer frame
             drawArc(
-                color = EmberColors.Border.copy(alpha = 0.55f),
+                color = frameColor,
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -110,7 +112,7 @@ fun StreakHeroRing(
 
             // Track ring
             drawArc(
-                color = EmberColors.ElevatedCard,
+                color = trackColor,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -119,17 +121,10 @@ fun StreakHeroRing(
                 style = Stroke(width = strokePx, cap = StrokeCap.Round)
             )
 
-            // Active cyan-to-teal progress sweep
+            // Flat Steel Blue progress arc (no gradient)
             if (animatedProgress > 0f) {
                 drawArc(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(
-                            EmberColors.Primary,
-                            EmberColors.PrimaryBright,
-                            EmberColors.SuccessTeal,
-                            EmberColors.Primary
-                        )
-                    ),
+                    color = progressColor,
                     startAngle = -90f,
                     sweepAngle = 360f * animatedProgress,
                     useCenter = false,
@@ -144,20 +139,20 @@ fun StreakHeroRing(
             Text(
                 text = if (streak.isActive) "CURRENT STREAK" else "READY TO BEGIN",
                 style = MaterialTheme.typography.labelSmall,
-                color = EmberColors.SecondaryText
+                color = c.label2
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "${streak.days}",
                 style = MaterialTheme.typography.displayLarge.tabular(),
-                color = EmberColors.PrimaryText
+                color = c.label
             )
             Text(
                 text = if (streak.days == 1L) "DAY" else "DAYS",
                 style = MaterialTheme.typography.labelMedium,
-                color = EmberColors.PrimaryBright
+                color = c.accentText
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = String.format(
                     Locale.US,
@@ -166,8 +161,8 @@ fun StreakHeroRing(
                     streak.minutes,
                     streak.seconds
                 ),
-                style = MaterialTheme.typography.titleMedium.tabular(),
-                color = EmberColors.SecondaryText
+                style = MaterialTheme.typography.bodyMedium.tabular(),
+                color = c.label2
             )
         }
     }
@@ -181,6 +176,7 @@ fun WeeklyActivityStrip(
     nowMs: Long,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     val fmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val startKey = remember(streakStartedAtMs) {
         if (streakStartedAtMs > 0L) fmt.format(streakStartedAtMs) else ""
@@ -198,10 +194,16 @@ fun WeeklyActivityStrip(
             val isToday = dateKey == todayKey
 
             val indicatorColor = when {
-                habitsDoneCount >= 3 -> EmberColors.SuccessTeal
-                habitsDoneCount > 0 -> EmberColors.Primary
-                isTrackedDay -> EmberColors.SecondaryBlue.copy(alpha = 0.55f)
-                else -> EmberColors.ElevatedCard
+                habitsDoneCount >= 3 -> c.accent
+                habitsDoneCount > 0 -> c.accentSoft
+                isTrackedDay -> c.surface2
+                else -> c.surface
+            }
+            val borderColor = when {
+                isToday -> c.accentGraphic
+                habitsDoneCount >= 3 -> c.accent
+                habitsDoneCount > 0 -> c.accentGraphic
+                else -> c.separator
             }
 
             Column(
@@ -211,17 +213,18 @@ fun WeeklyActivityStrip(
                 Text(
                     text = dayLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isToday) EmberColors.PrimaryBright else EmberColors.MutedText
+                    color = if (isToday) c.accentText else c.label3,
+                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
                         .background(indicatorColor)
                         .border(
                             width = if (isToday) 1.5.dp else 1.dp,
-                            color = if (isToday) EmberColors.PrimaryBright else EmberColors.Border,
+                            color = borderColor,
                             shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -230,15 +233,15 @@ fun WeeklyActivityStrip(
                         Text(
                             text = "$habitsDoneCount",
                             style = MaterialTheme.typography.labelSmall.tabular(),
-                            color = EmberColors.OnPrimaryDark,
-                            fontWeight = FontWeight.Bold
+                            color = if (habitsDoneCount >= 3) c.accentOn else c.accentText,
+                            fontWeight = FontWeight.SemiBold
                         )
                     } else if (isTrackedDay) {
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(EmberColors.PrimaryText)
+                                .background(c.accentGraphic)
                         )
                     }
                 }
@@ -255,77 +258,70 @@ fun HabitProgressCard(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     val icon = when (habitType) {
         HabitType.EXERCISE -> Icons.Outlined.FitnessCenter
         HabitType.LEARNING -> Icons.AutoMirrored.Outlined.MenuBook
         HabitType.MINDFULNESS -> Icons.Outlined.SelfImprovement
     }
     val progress = if (isCompleted) 1f else (loggedMinutes.toFloat() / habitType.targetMinutes.toFloat()).coerceIn(0f, 0.9f)
-    val accent = if (isCompleted) EmberColors.SuccessTeal else EmberColors.Primary
+    val accentColor = if (isCompleted) c.accentGraphic else c.label2
 
     EmberCard(
         modifier = modifier.testTag("habit_card_${habitType.name.lowercase()}"),
-        containerColor = if (isCompleted) EmberColors.TealContainer else EmberColors.Card,
-        borderColor = if (isCompleted) EmberColors.SuccessTeal.copy(alpha = 0.5f) else EmberColors.Border,
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(14.dp),
+        containerColor = if (isCompleted) c.accentSoft else c.surface,
+        borderColor = if (isCompleted) c.accentGraphic else c.separator,
+        cornerRadius = HarborRadii.Surface,
+        contentPadding = PaddingValues(16.dp),
         onClick = onToggle
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(EmberColors.ElevatedCard),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(22.dp)
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = habitType.label,
                     style = MaterialTheme.typography.titleSmall,
-                    color = EmberColors.PrimaryText,
+                    color = c.label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = if (isCompleted) {
-                        "Completed • ${maxOf(loggedMinutes, habitType.targetMinutes.toLong())}m"
+                        "Completed, ${maxOf(loggedMinutes, habitType.targetMinutes.toLong())}m"
                     } else {
-                        "${habitType.subtitle} • ${habitType.targetMinutes}m goal"
+                        "${habitType.subtitle} (${habitType.targetMinutes}m goal)"
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EmberColors.SecondaryText,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = if (isCompleted) c.accentText else c.label2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = { progress },
-                    color = accent,
-                    trackColor = EmberColors.ElevatedCard,
+                    color = c.accentGraphic,
+                    trackColor = c.surface2,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
                 )
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Icon(
                 imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                 contentDescription = if (isCompleted) "${habitType.label} completed" else "Mark ${habitType.label} complete",
-                tint = if (isCompleted) EmberColors.SuccessTeal else EmberColors.MutedText,
-                modifier = Modifier.size(26.dp)
+                tint = if (isCompleted) c.accentGraphic else c.borderCtrl,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -345,6 +341,7 @@ fun MonthlyCalendarView(
     onJumpToToday: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     val monthFmt = remember { SimpleDateFormat("MMMM yyyy", Locale.US) }
     val keyFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val monthInfo = remember(year, monthZeroBased) {
@@ -374,18 +371,18 @@ fun MonthlyCalendarView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(onClick = onPrevMonth, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onPrevMonth) {
                 Icon(
                     imageVector = Icons.Outlined.ChevronLeft,
                     contentDescription = "Previous month",
-                    tint = EmberColors.SecondaryText
+                    tint = c.label2
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = monthTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.PrimaryText
+                    style = MaterialTheme.typography.titleMedium.tabular(),
+                    color = c.label
                 )
                 if (onJumpToToday != null) {
                     TextButton(
@@ -394,17 +391,17 @@ fun MonthlyCalendarView(
                     ) {
                         Text(
                             text = "Jump to Today",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = EmberColors.PrimaryBright
+                            style = MaterialTheme.typography.labelMedium,
+                            color = c.accentText
                         )
                     }
                 }
             }
-            IconButton(onClick = onNextMonth, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onNextMonth) {
                 Icon(
                     imageVector = Icons.Outlined.ChevronRight,
                     contentDescription = "Next month",
-                    tint = EmberColors.SecondaryText
+                    tint = c.label2
                 )
             }
         }
@@ -415,7 +412,7 @@ fun MonthlyCalendarView(
                 Text(
                     text = d,
                     style = MaterialTheme.typography.labelSmall,
-                    color = EmberColors.MutedText,
+                    color = c.label3,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
@@ -425,14 +422,14 @@ fun MonthlyCalendarView(
 
         val totalCells = leadingBlanks + daysInMonth
         val rows = (totalCells + 6) / 7
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (r in 0 until rows) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    for (c in 0 until 7) {
-                        val idx = r * 7 + c
+                    for (col in 0 until 7) {
+                        val idx = r * 7 + col
                         val dayNum = idx - leadingBlanks + 1
                         if (dayNum < 1 || dayNum > daysInMonth) {
                             Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
@@ -445,20 +442,27 @@ fun MonthlyCalendarView(
                             val isFuture = dateKey > todayKey
                             val wasResetDay = habit != null && !habit.trackedClean
                             val isStreakDay = streakStartKey.isNotEmpty() && dateKey >= streakStartKey && dateKey <= todayKey
-                            val bg = when {
-                                wasResetDay -> EmberColors.DangerCoral.copy(alpha = 0.18f)
-                                completed >= 3 -> EmberColors.SuccessTeal.copy(alpha = 0.28f)
-                                completed > 0 -> EmberColors.Primary.copy(alpha = 0.24f)
-                                isStreakDay -> EmberColors.ElevatedCard
-                                else -> EmberColors.SecondaryBackground
+                            val cellBg = when {
+                                wasResetDay -> c.dangerSoft
+                                completed >= 3 -> c.accent
+                                completed > 0 -> c.accentSoft
+                                isStreakDay -> c.surface2
+                                else -> c.surface
                             }
-                            val border = when {
-                                isSelected -> EmberColors.PrimaryBright
-                                isToday -> EmberColors.Primary
-                                wasResetDay -> EmberColors.DangerCoral.copy(alpha = 0.6f)
-                                completed >= 3 -> EmberColors.SuccessTeal.copy(alpha = 0.7f)
-                                isStreakDay -> EmberColors.Primary.copy(alpha = 0.4f)
-                                else -> EmberColors.Border.copy(alpha = 0.6f)
+                            val cellBorder = when {
+                                isSelected -> c.focusRing
+                                isToday -> c.accentGraphic
+                                wasResetDay -> c.danger
+                                completed >= 3 -> c.accent
+                                completed > 0 -> c.accentGraphic
+                                else -> c.separator
+                            }
+                            val numColor = when {
+                                completed >= 3 -> c.accentOn
+                                wasResetDay -> c.dangerText
+                                isSelected || isToday || completed > 0 -> c.accentText
+                                isFuture -> c.label3
+                                else -> c.label
                             }
                             val dayDescription = buildString {
                                 append("$dateKey, ")
@@ -475,12 +479,12 @@ fun MonthlyCalendarView(
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(bg)
+                                    .clip(RoundedCornerShape(HarborRadii.Chip))
+                                    .background(cellBg)
                                     .border(
-                                        width = if (isSelected) 2.dp else 1.dp,
-                                        color = border,
-                                        shape = RoundedCornerShape(10.dp)
+                                        width = if (isSelected || isToday) 1.5.dp else 1.dp,
+                                        color = cellBorder,
+                                        shape = RoundedCornerShape(HarborRadii.Chip)
                                     )
                                     .clickable { onSelectDate(dateKey) }
                                     .semantics { contentDescription = dayDescription }
@@ -491,11 +495,7 @@ fun MonthlyCalendarView(
                                     Text(
                                         text = "$dayNum",
                                         style = MaterialTheme.typography.labelMedium.tabular(),
-                                        color = when {
-                                            isSelected || isToday -> EmberColors.PrimaryBright
-                                            isFuture -> EmberColors.MutedText.copy(alpha = 0.55f)
-                                            else -> EmberColors.PrimaryText
-                                        }
+                                        color = numColor
                                     )
                                     if (wasResetDay || isToday) {
                                         Spacer(modifier = Modifier.height(2.dp))
@@ -504,7 +504,11 @@ fun MonthlyCalendarView(
                                                 .size(4.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (wasResetDay) EmberColors.DangerCoral else EmberColors.PrimaryBright
+                                                    when {
+                                                        completed >= 3 -> c.accentOn
+                                                        wasResetDay -> c.danger
+                                                        else -> c.accentGraphic
+                                                    }
                                                 )
                                         )
                                     }
@@ -522,11 +526,14 @@ fun MonthlyCalendarView(
 fun RestrainedBarChart(
     values: List<Float>,
     labels: List<String>,
-    barColor: Color = EmberColors.Primary,
+    barColor: Color = HarborSteelTheme.colors.accentGraphic,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     val safeValues = if (values.isEmpty()) listOf(0f) else values
     val maxVal = (safeValues.maxOrNull() ?: 1f).coerceAtLeast(1f)
+    val gridColor = c.separator
+    val mutedBar = c.barMuted
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -538,11 +545,10 @@ fun RestrainedBarChart(
             val slotWidth = size.width / count.toFloat()
             val barWidth = (slotWidth * 0.44f).coerceAtMost(24.dp.toPx())
 
-            // Restrained horizontal baseline & midpoint gridlines
             listOf(0.25f, 0.5f, 0.75f, 1f).forEach { frac ->
                 val y = size.height * (1f - frac)
                 drawLine(
-                    color = EmberColors.Border.copy(alpha = 0.45f),
+                    color = gridColor,
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1.dp.toPx()
@@ -555,20 +561,20 @@ fun RestrainedBarChart(
                 val left = index * slotWidth + (slotWidth - barWidth) / 2f
                 val top = size.height - barHeight
                 drawRoundRect(
-                    color = if (value > 0f) barColor else EmberColors.ElevatedCard,
+                    color = if (value > 0f) barColor else mutedBar,
                     topLeft = Offset(left, top),
                     size = Size(barWidth, barHeight),
-                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                 )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             labels.forEach { label ->
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = EmberColors.MutedText,
+                    color = c.label3,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
@@ -582,11 +588,14 @@ fun RestrainedBarChart(
 fun RestrainedLineChart(
     values: List<Float>,
     labels: List<String>,
-    lineColor: Color = EmberColors.SuccessTeal,
+    lineColor: Color = HarborSteelTheme.colors.accentGraphic,
     modifier: Modifier = Modifier
 ) {
+    val c = HarborSteelTheme.colors
     val safeValues = if (values.size < 2) listOf(0f, 0f) else values
     val maxVal = (safeValues.maxOrNull() ?: 1f).coerceAtLeast(1f)
+    val gridColor = c.separator
+    val pointCutout = c.surface
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -597,7 +606,7 @@ fun RestrainedLineChart(
             listOf(0f, 0.5f, 1f).forEach { frac ->
                 val y = size.height * (1f - frac)
                 drawLine(
-                    color = EmberColors.Border.copy(alpha = 0.45f),
+                    color = gridColor,
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1.dp.toPx()
@@ -622,17 +631,17 @@ fun RestrainedLineChart(
                 style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
             )
             points.forEach { pt ->
-                drawCircle(color = EmberColors.Background, radius = 4.5.dp.toPx(), center = pt)
+                drawCircle(color = pointCutout, radius = 4.5.dp.toPx(), center = pt)
                 drawCircle(color = lineColor, radius = 3.dp.toPx(), center = pt)
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             labels.forEach { label ->
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = EmberColors.MutedText,
+                    color = c.label3,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)

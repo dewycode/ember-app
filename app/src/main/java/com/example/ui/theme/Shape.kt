@@ -4,10 +4,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
+object HarborRadii {
+    val Input = 8.dp
+    val Chip = 8.dp
+    val Button = 12.dp
+    val Surface = 16.dp
+}
+
 val EmberShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(22.dp)
+    extraSmall = RoundedCornerShape(HarborRadii.Input),
+    small = RoundedCornerShape(HarborRadii.Chip),
+    medium = RoundedCornerShape(HarborRadii.Button),
+    large = RoundedCornerShape(HarborRadii.Surface),
+    extraLarge = RoundedCornerShape(HarborRadii.Surface)
 )

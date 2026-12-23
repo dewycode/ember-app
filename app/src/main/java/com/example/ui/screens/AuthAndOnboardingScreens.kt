@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -92,11 +91,7 @@ fun AuthScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(EmberColors.Background, EmberColors.SecondaryBackground, EmberColors.Background)
-                )
-            )
+            .background(EmberColors.Background)
             .windowInsetsPadding(WindowInsets.systemBars),
         contentAlignment = Alignment.Center
     ) {
@@ -190,7 +185,7 @@ fun AuthScreen(
             if (errorMessage != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = EmberColors.CoralContainer,
                     border = BorderStroke(1.dp, EmberColors.DangerCoral.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
@@ -198,7 +193,7 @@ fun AuthScreen(
                     Text(
                         text = errorMessage ?: "",
                         style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.DangerCoral,
+                        color = EmberColors.DangerText,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
@@ -217,7 +212,7 @@ private fun AuthHighlightRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(EmberColors.ElevatedCard),
             contentAlignment = Alignment.Center
         ) {
@@ -358,14 +353,14 @@ fun OnboardingScreen(
                             label = { Text("First name or alias") },
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmberColors.Primary,
-                                unfocusedBorderColor = EmberColors.Border,
+                                focusedBorderColor = EmberColors.FocusRing,
+                                unfocusedBorderColor = EmberColors.ControlBorder,
                                 focusedTextColor = EmberColors.PrimaryText,
                                 unfocusedTextColor = EmberColors.PrimaryText,
                                 focusedLabelColor = EmberColors.PrimaryBright,
                                 unfocusedLabelColor = EmberColors.SecondaryText
                             ),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("onboarding_name_input")
@@ -433,7 +428,7 @@ fun OnboardingScreen(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF07131F)
+@Preview(showBackground = true)
 @Composable
 private fun OnboardingPreview() {
     EmberTheme {
