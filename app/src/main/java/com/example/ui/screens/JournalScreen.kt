@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -44,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -66,7 +68,6 @@ import com.example.ui.theme.EmberColors
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -91,6 +92,7 @@ fun JournalScreen(
     var searchQuery by remember { mutableStateOf("") }
     var editingEntry by remember { mutableStateOf<JournalEntry?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var pendingDeleteEntry by remember { mutableStateOf<JournalEntry?>(null) }
 
     val filteredEntries = remember(data.journalEntries, activeSection, searchQuery) {
         data.journalEntries.filter { entry ->
@@ -158,7 +160,7 @@ fun JournalScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(48.dp)
                             .testTag("journal_section_${section.name.lowercase()}")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -216,28 +218,38 @@ fun JournalScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             if (filteredEntries.isEmpty()) {
-                val emptyTitle = when (activeSection) {
-                    JournalSection.JOURNAL -> "Your private journal is clear"
-                    JournalSection.NOTE -> "No quick notes yet"
-                    JournalSection.TASK -> "No tasks on your list"
-                    JournalSection.SCHEDULE -> "No scheduled anchors yet"
-                }
-                val emptySub = when (activeSection) {
-                    JournalSection.JOURNAL -> "Record daily reflections, triggers, or moments of steadiness."
-                    JournalSection.NOTE -> "Jot down insights, reading takeaways, or personal reminders."
-                    JournalSection.TASK -> "Create actionable daily commitments and check them off."
-                    JournalSection.SCHEDULE -> "Plan evening routines, workouts, or calm transition reminders."
-                }
-                EmberEmptyState(
-                    icon = Icons.Outlined.Book,
-                    title = emptyTitle,
-                    subtitle = emptySub,
-                    actionLabel = "Create ${activeSection.label.dropLastWhile { it == 's' }}",
-                    onAction = {
-                        editingEntry = null
-                        showEditor = true
+                if (searchQuery.isNotBlank()) {
+                    EmberEmptyState(
+                        icon = Icons.Outlined.Search,
+                        title = "No matching entries",
+                        subtitle = "No ${activeSection.label.lowercase()} matched \"$searchQuery\".",
+                        actionLabel = "Clear Search",
+                        onAction = { searchQuery = "" }
+                    )
+                } else {
+                    val emptyTitle = when (activeSection) {
+                        JournalSection.JOURNAL -> "Your private journal is clear"
+                        JournalSection.NOTE -> "No quick notes yet"
+                        JournalSection.TASK -> "No tasks on your list"
+                        JournalSection.SCHEDULE -> "No scheduled anchors yet"
                     }
-                )
+                    val emptySub = when (activeSection) {
+                        JournalSection.JOURNAL -> "Record daily reflections, triggers, or moments of steadiness."
+                        JournalSection.NOTE -> "Jot down insights, reading takeaways, or personal reminders."
+                        JournalSection.TASK -> "Create actionable daily commitments and check them off."
+                        JournalSection.SCHEDULE -> "Plan evening routines, workouts, or calm transition reminders."
+                    }
+                    EmberEmptyState(
+                        icon = Icons.Outlined.Book,
+                        title = emptyTitle,
+                        subtitle = emptySub,
+                        actionLabel = "Create ${activeSection.label.dropLastWhile { it == 's' }}",
+                        onAction = {
+                            editingEntry = null
+                            showEditor = true
+                        }
+                    )
+                }
             } else {
                 val dateFmt = remember { SimpleDateFormat("MMM d, yyyy • h:mm a", Locale.US) }
                 LazyColumn(
@@ -246,16 +258,17 @@ fun JournalScreen(
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     items(filteredEntries, key = { it.id.ifBlank { it.hashCode().toString() } }) { entry ->
+                        val timestampText = entry.createdAt?.toDate()?.let { dateFmt.format(it) } ?: "Saved on device"
                         JournalEntryCard(
                             entry = entry,
                             isLocalOnly = data.isGuest || entry.id in data.localOnlyJournalIds,
-                            formattedTimestamp = dateFmt.format(entry.createdAt?.toDate() ?: Date()),
+                            formattedTimestamp = timestampText,
                             onClick = {
                                 editingEntry = entry
                                 showEditor = true
                             },
                             onToggleTask = { onToggleTask(entry.id, !entry.taskCompleted) },
-                            onDelete = { onDeleteEntry(entry.id) }
+                            onDelete = { pendingDeleteEntry = entry }
                         )
                     }
                 }
@@ -280,6 +293,45 @@ fun JournalScreen(
                 contentDescription = "New ${activeSection.label}"
             )
         }
+    }
+
+    val entryToDelete = pendingDeleteEntry
+    if (entryToDelete != null) {
+        val label = entryToDelete.title.ifBlank { entryToDelete.sectionEnum.label }
+        AlertDialog(
+            onDismissRequest = { pendingDeleteEntry = null },
+            containerColor = EmberColors.Card,
+            titleContentColor = EmberColors.PrimaryText,
+            textContentColor = EmberColors.SecondaryText,
+            title = { Text("Delete entry?") },
+            text = {
+                Text(
+                    text = "\"$label\" will be removed from this device${if (data.isGuest || entryToDelete.id in data.localOnlyJournalIds) "." else " and synced cloud storage."}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmberColors.SecondaryText
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = entryToDelete.id
+                        pendingDeleteEntry = null
+                        onDeleteEntry(id)
+                    },
+                    modifier = Modifier.testTag("journal_delete_confirm")
+                ) {
+                    Text("Delete", color = EmberColors.DangerCoral)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDeleteEntry = null },
+                    modifier = Modifier.testTag("journal_delete_cancel")
+                ) {
+                    Text("Cancel", color = EmberColors.SecondaryText)
+                }
+            }
+        )
     }
 }
 
@@ -438,17 +490,41 @@ fun JournalEditorScreen(
         reminderMinutesBefore: Long
     ) -> Unit
 ) {
-    BackHandler { onDismiss() }
+    val initialTitle = remember(existingEntry?.id) { existingEntry?.title.orEmpty() }
+    val initialBody = remember(existingEntry?.id) { existingEntry?.body.orEmpty() }
+    val initialMood = remember(existingEntry?.id) { existingEntry?.mood.orEmpty() }
+    val initialDateKey = remember(existingEntry?.id) {
+        existingEntry?.scheduledDateKey?.ifBlank { EmberViewModel.todayDateKey() } ?: EmberViewModel.todayDateKey()
+    }
+    val initialTimeLabel = remember(existingEntry?.id) { existingEntry?.dueTimeLabel.orEmpty() }
+    val initialReminderMinutes = remember(existingEntry?.id) { existingEntry?.reminderMinutesBefore ?: 15L }
 
     var section by remember { mutableStateOf(initialSection) }
-    var title by remember { mutableStateOf(existingEntry?.title.orEmpty()) }
-    var body by remember { mutableStateOf(existingEntry?.body.orEmpty()) }
-    var mood by remember { mutableStateOf(existingEntry?.mood.orEmpty()) }
-    var scheduledDateKey by remember {
-        mutableStateOf(existingEntry?.scheduledDateKey?.ifBlank { EmberViewModel.todayDateKey() } ?: EmberViewModel.todayDateKey())
+    var title by remember { mutableStateOf(initialTitle) }
+    var body by remember { mutableStateOf(initialBody) }
+    var mood by remember { mutableStateOf(initialMood) }
+    var scheduledDateKey by remember { mutableStateOf(initialDateKey) }
+    var dueTimeLabel by remember { mutableStateOf(initialTimeLabel) }
+    var reminderMinutes by remember { mutableLongStateOf(initialReminderMinutes) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    val hasUnsavedChanges = section != initialSection ||
+        title != initialTitle ||
+        body != initialBody ||
+        mood != initialMood ||
+        scheduledDateKey != initialDateKey ||
+        dueTimeLabel != initialTimeLabel ||
+        reminderMinutes != initialReminderMinutes
+
+    val requestClose = {
+        if (hasUnsavedChanges) {
+            showDiscardDialog = true
+        } else {
+            onDismiss()
+        }
     }
-    var dueTimeLabel by remember { mutableStateOf(existingEntry?.dueTimeLabel.orEmpty()) }
-    var reminderMinutes by remember { mutableLongStateOf(existingEntry?.reminderMinutesBefore ?: 15L) }
+
+    BackHandler { requestClose() }
 
     val moods = listOf("Steady", "Calm", "Focused", "Restless", "Tired", "Grateful")
 
@@ -477,7 +553,7 @@ fun JournalEditorScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     color = EmberColors.PrimaryText
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = requestClose, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = "Close editor",
@@ -625,6 +701,14 @@ fun JournalEditorScreen(
                 }
             }
 
+            if (title.isBlank() && body.isBlank()) {
+                Text(
+                    text = "Add a title or note before saving.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmberColors.MutedText
+                )
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -632,7 +716,7 @@ fun JournalEditorScreen(
             ) {
                 EmberSecondaryButton(
                     text = "Cancel",
-                    onClick = onDismiss,
+                    onClick = requestClose,
                     modifier = Modifier.weight(1f)
                 )
                 EmberPrimaryButton(
@@ -647,5 +731,41 @@ fun JournalEditorScreen(
                 )
             }
         }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            containerColor = EmberColors.Card,
+            titleContentColor = EmberColors.PrimaryText,
+            textContentColor = EmberColors.SecondaryText,
+            title = { Text("Discard unsaved changes?") },
+            text = {
+                Text(
+                    text = "Your edits have not been saved yet. Keep editing or discard them.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmberColors.SecondaryText
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        onDismiss()
+                    },
+                    modifier = Modifier.testTag("journal_discard_confirm")
+                ) {
+                    Text("Discard", color = EmberColors.DangerCoral)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDiscardDialog = false },
+                    modifier = Modifier.testTag("journal_discard_cancel")
+                ) {
+                    Text("Keep Editing", color = EmberColors.PrimaryBright)
+                }
+            }
+        )
     }
 }

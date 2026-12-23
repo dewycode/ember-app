@@ -542,3 +542,281 @@ test("Guest migration preserves historical createdAt timestamps and supports ful
   await assertSucceeds(habitRef.delete());
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).delete());
 });
+
+// -----------------------------------------------------------------------------
+// Accountability Partner (Friend Mode) Security Rules Tests
+// -----------------------------------------------------------------------------
+
+const VALID_CODE_HASH =
+  "a".repeat(64);
+const WRONG_CODE_HASH =
+  "b".repeat(64);
+const CHARLIE_UID = "charlie_ember_789";
+
+function futureMs(offsetMs = 3600000) {
+  return Date.now() + offsetMs;
+}
+
+test("Friend Mode invite: owner creates, third party cannot read, wrong code or self-accept denied, valid partner accepts", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const linkId = "lnk_invite_001";
+  const created = pastDate(2000);
+
+  await assertSucceeds(
+    aliceDb.collection("accountability_links").doc(linkId).set({
+      ownerUid: ALICE_UID,
+      ownerDisplayName: "Alice",
+      partnerUid: "",
+      partnerDisplayName: "",
+      inviteCodeHash: VALID_CODE_HASH,
+      status: "INVITED",
+      expiresAtMs: futureMs(86400000),
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Unauthenticated and third-party cannot read INVITED doc (prevents leaking inviteCodeHash)
+  await assertFails(unauthDb.collection("accountability_links").doc(linkId).get());
+  await assertFails(bobDb.collection("accountability_links").doc(linkId).get());
+  // Owner can read
+  await assertSucceeds(aliceDb.collection("accountability_links").doc(linkId).get());
+
+  // Owner cannot self-partner
+  await assertFails(
+    aliceDb.collection("accountability_links").doc(linkId).update({
+      partnerUid: ALICE_UID,
+      partnerDisplayName: "Alice",
+      status: "ACTIVE",
+      acceptedCodeHash: VALID_CODE_HASH,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Bob cannot accept with wrong invite code hash
+  await assertFails(
+    bobDb.collection("accountability_links").doc(linkId).update({
+      partnerUid: BOB_UID,
+      partnerDisplayName: "Bob",
+      status: "ACTIVE",
+      acceptedCodeHash: WRONG_CODE_HASH,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Bob accepts with matching hash
+  await assertSucceeds(
+    bobDb.collection("accountability_links").doc(linkId).update({
+      partnerUid: BOB_UID,
+      partnerDisplayName: "Bob",
+      status: "ACTIVE",
+      acceptedCodeHash: VALID_CODE_HASH,
+      updatedAt: pastDate(400),
+    })
+  );
+
+  // Both Alice and Bob can list ONLY their scoped links
+  await assertSucceeds(
+    aliceDb.collection("accountability_links").where("ownerUid", "==", ALICE_UID).get()
+  );
+  await assertSucceeds(
+    bobDb.collection("accountability_links").where("partnerUid", "==", BOB_UID).get()
+  );
+  // Unfiltered list denied
+  await assertFails(bobDb.collection("accountability_links").get());
+  // Charlie cannot read Alice/Bob link
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID).firestore();
+  await assertFails(charlieDb.collection("accountability_links").doc(linkId).get());
+});
+
+test("Friend Mode requests: prevents self-approval, third-party approval, duplicate approval, and allows one-time consume", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID).firestore();
+  const linkId = "lnk_active_001";
+  const reqId = "req_disable_001";
+  const created = pastDate(5000);
+
+  // Seed active link
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("accountability_links").doc(linkId).set({
+      ownerUid: ALICE_UID,
+      ownerDisplayName: "Alice",
+      partnerUid: BOB_UID,
+      partnerDisplayName: "Bob",
+      inviteCodeHash: VALID_CODE_HASH,
+      status: "ACTIVE",
+      expiresAtMs: futureMs(86400000),
+      createdAt: created,
+      updatedAt: created,
+    });
+  });
+
+  // Alice creates PENDING approval request
+  await assertSucceeds(
+    aliceDb.collection("accountability_requests").doc(reqId).set({
+      linkId,
+      ownerUid: ALICE_UID,
+      ownerDisplayName: "Alice",
+      partnerUid: BOB_UID,
+      featureKey: "TELEGRAM_SEARCH_BLOCK",
+      featureLabel: "Telegram Search Blocking",
+      reason: "Testing flow",
+      status: "PENDING",
+      expiresAtMs: futureMs(3600000),
+      decidedByUid: "",
+      decidedAtMs: 0,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Alice CANNOT self-approve
+  await assertFails(
+    aliceDb.collection("accountability_requests").doc(reqId).update({
+      status: "APPROVED",
+      decidedByUid: ALICE_UID,
+      decidedAtMs: Date.now() - 1000,
+      updatedAt: pastDate(400),
+    })
+  );
+
+  // Charlie CANNOT read or approve
+  await assertFails(charlieDb.collection("accountability_requests").doc(reqId).get());
+  await assertFails(
+    charlieDb.collection("accountability_requests").doc(reqId).update({
+      status: "APPROVED",
+      decidedByUid: CHARLIE_UID,
+      decidedAtMs: Date.now() - 1000,
+      updatedAt: pastDate(400),
+    })
+  );
+
+  // Bob approves once
+  await assertSucceeds(
+    bobDb.collection("accountability_requests").doc(reqId).update({
+      status: "APPROVED",
+      decidedByUid: BOB_UID,
+      decidedAtMs: Date.now() - 1000,
+      updatedAt: pastDate(300),
+    })
+  );
+
+  // Bob CANNOT re-decide (duplicate/overwrite approval denied)
+  await assertFails(
+    bobDb.collection("accountability_requests").doc(reqId).update({
+      status: "REJECTED",
+      decidedByUid: BOB_UID,
+      decidedAtMs: Date.now() - 500,
+      updatedAt: pastDate(200),
+    })
+  );
+
+  // Alice consumes approved request once
+  await assertSucceeds(
+    aliceDb.collection("accountability_requests").doc(reqId).update({
+      status: "CONSUMED",
+      updatedAt: pastDate(100),
+    })
+  );
+
+  // Alice CANNOT consume twice or revert to APPROVED
+  await assertFails(
+    aliceDb.collection("accountability_requests").doc(reqId).update({
+      status: "APPROVED",
+      updatedAt: pastDate(50),
+    })
+  );
+
+  // Scoped list queries succeed; unfiltered denied
+  await assertSucceeds(
+    aliceDb.collection("accountability_requests").where("ownerUid", "==", ALICE_UID).get()
+  );
+  await assertSucceeds(
+    bobDb.collection("accountability_requests").where("partnerUid", "==", BOB_UID).get()
+  );
+  await assertFails(aliceDb.collection("accountability_requests").get());
+});
+
+test("Friend Mode requests: cancellation and expired request guards enforced", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const linkId = "lnk_active_002";
+  const created = pastDate(5000);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const fsDb = ctx.firestore();
+    await fsDb.collection("accountability_links").doc(linkId).set({
+      ownerUid: ALICE_UID,
+      ownerDisplayName: "Alice",
+      partnerUid: BOB_UID,
+      partnerDisplayName: "Bob",
+      inviteCodeHash: VALID_CODE_HASH,
+      status: "ACTIVE",
+      expiresAtMs: futureMs(86400000),
+      createdAt: created,
+      updatedAt: created,
+    });
+    // Pre-seed already-expired pending request
+    await fsDb.collection("accountability_requests").doc("req_expired_001").set({
+      linkId,
+      ownerUid: ALICE_UID,
+      ownerDisplayName: "Alice",
+      partnerUid: BOB_UID,
+      featureKey: "DNS_PROTECTION",
+      featureLabel: "DNS & Keyword Protection",
+      reason: "",
+      status: "PENDING",
+      expiresAtMs: Date.now() - 10000,
+      decidedByUid: "",
+      decidedAtMs: 0,
+      createdAt: created,
+      updatedAt: created,
+    });
+    // Pre-seed pending request to cancel
+    await fsDb.collection("accountability_requests").doc("req_cancel_001").set({
+      linkId,
+      ownerUid: ALICE_UID,
+      ownerDisplayName: "Alice",
+      partnerUid: BOB_UID,
+      featureKey: "PROTECT_MODE",
+      featureLabel: "Protection Mode",
+      reason: "",
+      status: "PENDING",
+      expiresAtMs: futureMs(3600000),
+      decidedByUid: "",
+      decidedAtMs: 0,
+      createdAt: created,
+      updatedAt: created,
+    });
+  });
+
+  // Partner CANNOT approve an expired request
+  await assertFails(
+    bobDb.collection("accountability_requests").doc("req_expired_001").update({
+      status: "APPROVED",
+      decidedByUid: BOB_UID,
+      decidedAtMs: Date.now() - 1000,
+      updatedAt: pastDate(200),
+    })
+  );
+
+  // Owner marks expired request EXPIRED
+  await assertSucceeds(
+    aliceDb.collection("accountability_requests").doc("req_expired_001").update({
+      status: "EXPIRED",
+      updatedAt: pastDate(100),
+    })
+  );
+
+  // Owner cancels pending request
+  await assertSucceeds(
+    aliceDb.collection("accountability_requests").doc("req_cancel_001").update({
+      status: "CANCELLED",
+      updatedAt: pastDate(100),
+    })
+  );
+});
+

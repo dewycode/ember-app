@@ -28,9 +28,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CenterFocusWeak
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,6 +68,7 @@ private data class SupportCardSpec(
 fun UrgeSupportScreen(
     onBack: () -> Unit,
     onSelectExercise: (SupportExerciseType) -> Unit,
+    onOpenMeditation: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
@@ -159,6 +163,85 @@ fun UrgeSupportScreen(
                             Spacer(modifier = Modifier.weight(1f))
                         }
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Guided Meditation Link
+            EmberCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("urge_support_meditation_card"),
+                containerColor = EmberColors.ElevatedCard,
+                borderColor = EmberColors.SuccessTeal.copy(alpha = 0.45f),
+                cornerRadius = 18.dp,
+                contentPadding = PaddingValues(14.dp),
+                onClick = onOpenMeditation
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(EmberColors.TealContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SelfImprovement,
+                            contentDescription = null,
+                            tint = EmberColors.SuccessTeal,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Guided Meditation Library",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = EmberColors.PrimaryText
+                        )
+                        Text(
+                            text = "Quiet timed mindfulness sessions to settle urges.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EmberColors.SecondaryText
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = "Open Guided Meditation",
+                        tint = EmberColors.SuccessTeal
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            EmberCard(
+                containerColor = EmberColors.SecondaryBackground,
+                borderColor = EmberColors.Border,
+                cornerRadius = 16.dp,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = EmberColors.MutedText,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "EMBER is a self-control tool and is not a replacement for professional, medical, or trusted human support.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmberColors.SecondaryText
+                    )
                 }
             }
 

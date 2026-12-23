@@ -247,6 +247,51 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AccountabilityPartnerLink": {
+      "title": "AccountabilityPartnerLink",
+      "description": "Authenticated link between an EMBER user and a trusted accountability partner (stores SHA-256 hash of single-use invite code only).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerDisplayName": { "type": "string" },
+        "partnerUid": { "type": "string" },
+        "partnerDisplayName": { "type": "string" },
+        "inviteCodeHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["INVITED", "ACTIVE", "REVOKED"] },
+        "expiresAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "ownerDisplayName", "partnerUid", "partnerDisplayName",
+        "inviteCodeHash", "status", "expiresAtMs", "createdAt", "updatedAt"
+      ]
+    },
+    "AccountabilityApprovalRequest": {
+      "title": "AccountabilityApprovalRequest",
+      "description": "Partner approval request to disable a selected protection feature (zero browsing or message data).",
+      "type": "object",
+      "properties": {
+        "linkId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "ownerDisplayName": { "type": "string" },
+        "partnerUid": { "type": "string" },
+        "featureKey": { "type": "string", "enum": ["DNS_PROTECTION", "TELEGRAM_SEARCH_BLOCK", "COMMITMENT_PROTECTION", "PROTECT_MODE", "ACCOUNTABILITY_SETTINGS"] },
+        "featureLabel": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED", "EXPIRED", "CONSUMED"] },
+        "expiresAtMs": { "type": "integer" },
+        "decidedByUid": { "type": "string" },
+        "decidedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "linkId", "ownerUid", "ownerDisplayName", "partnerUid",
+        "featureKey", "featureLabel", "reason", "status",
+        "expiresAtMs", "decidedByUid", "decidedAtMs", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -273,6 +318,14 @@
     "/users/{userId}/challenges/{challengeId}": {
       "schema": { "$ref": "#/entities/Challenge" },
       "description": "Personal self-control challenges."
+    },
+    "/accountability_links/{linkId}": {
+      "schema": { "$ref": "#/entities/AccountabilityPartnerLink" },
+      "description": "Authenticated Friend Mode partner links."
+    },
+    "/accountability_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/AccountabilityApprovalRequest" },
+      "description": "Authenticated Friend Mode approval requests."
     }
   }
 }

@@ -25,10 +25,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +56,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.data.model.AccountabilityDashboard
+import com.example.data.model.CommitmentDashboardSnapshot
+import com.example.data.model.DnsProtectionDashboard
 import com.example.data.model.ProtectMode
+import com.example.data.model.ProtectionPermissionType
 import com.example.data.model.WebsiteProtectionStatus
 import com.example.data.security.DeviceAuthHelper
 import com.example.data.security.LockPolicy
@@ -61,8 +68,12 @@ import com.example.ui.components.EmberCard
 import com.example.ui.components.EmberSecondaryButton
 import com.example.ui.components.WeeklyActivityStrip
 import com.example.ui.theme.EmberColors
+import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -79,6 +90,16 @@ fun ProtectScreen(
     onVerifyLocalPin: suspend (String) -> Boolean,
     onUpdateWebsiteStatus: (WebsiteProtectionStatus) -> Unit,
     onNotify: (String) -> Unit,
+    commitmentSnapshot: CommitmentDashboardSnapshot? = null,
+    onOpenCommitmentSetup: () -> Unit = {},
+    onOpenCommitmentStatus: () -> Unit = {},
+    onRestorePermission: (ProtectionPermissionType) -> Unit = {},
+    onOpenUrgeSupport: () -> Unit = {},
+    onOpenMeditation: () -> Unit = {},
+    dnsDashboard: DnsProtectionDashboard? = null,
+    onOpenDnsProtection: () -> Unit = {},
+    accountabilityDashboard: AccountabilityDashboard? = null,
+    onOpenAccountability: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -138,6 +159,21 @@ fun ProtectScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (commitmentSnapshot != null) {
+                if (commitmentSnapshot.shouldShowWarningBanner) {
+                    PermissionWarningBanner(
+                        interruptedPermissions = commitmentSnapshot.interruptedMonitoredPermissions,
+                        onOpenStatus = onOpenCommitmentStatus,
+                        onRestorePermission = onRestorePermission
+                    )
+                }
+                CommitmentProtectionSummaryCard(
+                    snapshot = commitmentSnapshot,
+                    onOpenSetup = onOpenCommitmentSetup,
+                    onOpenStatus = onOpenCommitmentStatus
+                )
+            }
+
             // Commitment Status Header Card
             EmberCard(
                 containerColor = if (currentMode == ProtectMode.OFF) EmberColors.Card else EmberColors.ElevatedCard,
@@ -426,64 +462,315 @@ fun ProtectScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Dns,
                                     contentDescription = null,
-                                    tint = EmberColors.MilestoneAmber,
+                                    tint = EmberColors.Primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Website Protection",
+                                    text = "DNS & Keyword Protection",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = EmberColors.PrimaryText
                                 )
                             }
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = EmberColors.AmberContainer,
-                                border = BorderStroke(1.dp, EmberColors.MilestoneAmber.copy(alpha = 0.45f))
-                            ) {
-                                Text(
-                                    text = profile.websiteStatusEnum.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = EmberColors.MilestoneAmber,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                            if (dnsDashboard != null) {
+                                ProtectionStatusBadge(state = dnsDashboard.dnsMethodStatus.state)
+                            } else {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = EmberColors.AmberContainer,
+                                    border = BorderStroke(1.dp, EmberColors.MilestoneAmber.copy(alpha = 0.45f))
+                                ) {
+                                    Text(
+                                        text = profile.websiteStatusEnum.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = EmberColors.MilestoneAmber,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.Top) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = EmberColors.MutedText,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
+                        if (dnsDashboard != null) {
                             Text(
-                                text = "EMBER does not run a background VPN blocker on this device. For network-level filtering, configure Private DNS in Android Network Settings.",
+                                text = "Mode: ${dnsDashboard.config.method.title}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = EmberColors.PrimaryText
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = dnsDashboard.dnsMethodStatus.detail,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = EmberColors.SecondaryText
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Keyword Shield (Browser URL/Title)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = EmberColors.SecondaryText,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                ProtectionStatusBadge(state = dnsDashboard.keywordShieldStatus.state)
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            EmberSecondaryButton(
+                                text = "Configure DNS & Keyword Shield",
+                                onClick = onOpenDnsProtection,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("protect_open_dns_protection")
+                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.Top) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = EmberColors.MutedText,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Configure Android Private DNS, a custom DoT provider, optional DNS-only local VPN, or Browser Keyword Shield.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = EmberColors.SecondaryText
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            EmberSecondaryButton(
+                                text = "Open Network & Private DNS Settings",
+                                onClick = {
+                                    val opened = runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+                                        true
+                                    }.getOrDefault(false)
+                                    if (opened) {
+                                        onUpdateWebsiteStatus(WebsiteProtectionStatus.SYSTEM_DNS_READY)
+                                    } else {
+                                        onNotify("Open Android Settings > Network & internet > Private DNS.")
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("protect_open_dns_protection")
+                            )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        EmberSecondaryButton(
-                            text = "Open Network & Private DNS Settings",
-                            onClick = {
-                                val opened = runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
-                                    true
-                                }.getOrDefault(false)
-                                if (opened) {
-                                    onUpdateWebsiteStatus(WebsiteProtectionStatus.SYSTEM_DNS_READY)
-                                } else {
-                                    onNotify("Open Android Settings > Network & internet > Private DNS.")
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                    }
+                }
+            }
+
+            if (accountabilityDashboard != null) {
+                EmberCard(
+                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.testTag("protect_accountability_card")
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Accountability & Telegram Search",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = EmberColors.PrimaryText
+                            )
+                            Text(
+                                text = "Mode: ${accountabilityDashboard.config.mode.title}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = EmberColors.PrimaryBright
+                            )
+                        }
+                        ProtectionStatusBadge(state = accountabilityDashboard.telegramBlockStatus)
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = accountabilityDashboard.telegramBlockDetail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmberColors.SecondaryText
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    EmberSecondaryButton(
+                        text = "Manage Accountability & Telegram Search",
+                        onClick = onOpenAccountability,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("protect_open_accountability")
+                    )
+                }
+            }
+
+            // Coping Library & Recent Support Session History
+            EmberCard(
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.testTag("protect_support_history_card")
+            ) {
+                Text(
+                    text = "Coping Library & Support History",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = EmberColors.PrimaryText
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Use breathing, grounding, focus resets, or meditation when urges rise.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmberColors.SecondaryText
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        onClick = onOpenUrgeSupport,
+                        shape = RoundedCornerShape(14.dp),
+                        color = EmberColors.PrimaryContainer,
+                        border = BorderStroke(1.dp, EmberColors.Primary.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("protect_open_urge_support")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Spa,
+                                contentDescription = null,
+                                tint = EmberColors.PrimaryBright,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Urge Support",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = EmberColors.PrimaryBright
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = onOpenMeditation,
+                        shape = RoundedCornerShape(14.dp),
+                        color = EmberColors.TealContainer,
+                        border = BorderStroke(1.dp, EmberColors.SuccessTeal.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("protect_open_meditation")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.SelfImprovement,
+                                contentDescription = null,
+                                tint = EmberColors.SuccessTeal,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Meditation",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = EmberColors.SuccessTeal
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.History,
+                            contentDescription = null,
+                            tint = EmberColors.MutedText,
+                            modifier = Modifier.size(16.dp)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Recent Support Sessions",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = EmberColors.PrimaryText
+                        )
+                    }
+                    Text(
+                        text = "${data.supportSessions.size} logged",
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = EmberColors.MutedText
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                if (data.supportSessions.isEmpty()) {
+                    Text(
+                        text = "No support sessions logged yet. Completed exercises record your urge intensity shift and triggers here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmberColors.MutedText
+                    )
+                } else {
+                    val sessionFmt = remember { SimpleDateFormat("MMM d • h:mm a", Locale.US) }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        data.supportSessions.take(5).forEach { session ->
+                            val dateLabel = session.createdAt?.toDate()?.let { sessionFmt.format(it) } ?: "Saved on device"
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = EmberColors.SecondaryBackground,
+                                border = BorderStroke(1.dp, EmberColors.Border),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = session.exerciseEnum.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = EmberColors.PrimaryText
+                                        )
+                                        Text(
+                                            text = "${session.urgeIntensityBefore} → ${session.urgeIntensityAfter}/10",
+                                            style = MaterialTheme.typography.labelSmall.tabular(),
+                                            color = if (session.urgeIntensityAfter <= session.urgeIntensityBefore) {
+                                                EmberColors.SuccessTeal
+                                            } else {
+                                                EmberColors.MilestoneAmber
+                                            }
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "$dateLabel • ${session.durationSeconds}s",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = EmberColors.MutedText
+                                    )
+                                    if (session.outcomeNote.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = session.outcomeNote,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = EmberColors.SecondaryText
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

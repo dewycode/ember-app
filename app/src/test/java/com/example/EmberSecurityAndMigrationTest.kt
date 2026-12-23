@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.example.data.model.ProtectMode
 import com.example.data.model.SamplePreviewData
@@ -141,8 +142,8 @@ class EmberSecurityAndMigrationTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("google_sign_in_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("continue_as_guest_button").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("google_sign_in_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("continue_as_guest_button").performScrollTo().assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertEquals(true, guestClicked)
     }
@@ -183,10 +184,10 @@ class EmberSecurityAndMigrationTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("migration_strategy_merge").assertIsDisplayed()
-        composeRule.onNodeWithTag("migration_strategy_keep_cloud").performClick()
-        composeRule.onNodeWithTag("migration_include_journal_checkbox").performClick()
-        composeRule.onNodeWithTag("migration_confirm_button").performClick()
+        composeRule.onNodeWithTag("migration_strategy_merge").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("migration_strategy_keep_cloud").performScrollTo().performClick()
+        composeRule.onNodeWithTag("migration_include_journal_checkbox").performScrollTo().performClick()
+        composeRule.onNodeWithTag("migration_confirm_button").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(com.example.data.model.MergeStrategy.KEEP_CLOUD_ONLY, selectedStrategy)

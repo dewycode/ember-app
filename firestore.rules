@@ -354,5 +354,187 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && isValidId(challengeId);
       }
     }
+
+    function isValidAccountabilityFeature(key) {
+      return key in [
+        'DNS_PROTECTION',
+        'TELEGRAM_SEARCH_BLOCK',
+        'COMMITMENT_PROTECTION',
+        'PROTECT_MODE',
+        'ACCOUNTABILITY_SETTINGS'
+      ];
+    }
+
+    function isValidSha256Hex(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidAccountabilityLink(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerDisplayName is string && data.ownerDisplayName.size() <= 80 &&
+             data.partnerUid is string && data.partnerUid.size() <= 128 &&
+             data.partnerDisplayName is string && data.partnerDisplayName.size() <= 80 &&
+             isValidSha256Hex(data.inviteCodeHash) &&
+             data.status in ['INVITED', 'ACTIVE', 'REVOKED'] &&
+             data.expiresAtMs is int && data.expiresAtMs > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAccountabilityRequest(data) {
+      return data.linkId is string && isValidId(data.linkId) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerDisplayName is string && data.ownerDisplayName.size() <= 80 &&
+             data.partnerUid is string && data.partnerUid.size() >= 1 && data.partnerUid.size() <= 128 &&
+             data.ownerUid != data.partnerUid &&
+             isValidAccountabilityFeature(data.featureKey) &&
+             data.featureLabel is string && data.featureLabel.size() >= 1 && data.featureLabel.size() <= 80 &&
+             data.reason is string && data.reason.size() <= 200 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'EXPIRED', 'CONSUMED'] &&
+             data.expiresAtMs is int && data.expiresAtMs > 0 &&
+             data.decidedByUid is string && data.decidedByUid.size() <= 128 &&
+             data.decidedAtMs is int && data.decidedAtMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /accountability_links/{linkId} {
+      // Third parties cannot read an INVITED link doc (prevents leaking inviteCodeHash or owner info).
+      allow get: if isSignedIn() && isValidId(linkId) &&
+                    (existing().ownerUid == request.auth.uid || existing().partnerUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.ownerUid == request.auth.uid || resource.data.partnerUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(linkId) &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'ownerDisplayName', 'partnerUid', 'partnerDisplayName',
+                         'inviteCodeHash', 'status', 'expiresAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerDisplayName', 'partnerUid', 'partnerDisplayName',
+                         'inviteCodeHash', 'status', 'expiresAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().partnerUid == '' &&
+                       incoming().partnerDisplayName == '' &&
+                       incoming().status == 'INVITED' &&
+                       incoming().expiresAtMs > request.time.toMillis() &&
+                       incoming().expiresAtMs <= request.time.toMillis() + 604800000 &&
+                       isValidAccountabilityLink(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(linkId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().ownerDisplayName == existing().ownerDisplayName &&
+                       incoming().inviteCodeHash == existing().inviteCodeHash &&
+                       incoming().expiresAtMs == existing().expiresAtMs &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         // Partner accepts an invitation using the matching SHA-256 invite code hash.
+                         (existing().status == 'INVITED' &&
+                          existing().partnerUid == '' &&
+                          request.auth.uid != existing().ownerUid &&
+                          request.time.toMillis() <= existing().expiresAtMs &&
+                          incoming().partnerUid == request.auth.uid &&
+                          incoming().partnerDisplayName is string && incoming().partnerDisplayName.size() <= 80 &&
+                          incoming().status == 'ACTIVE' &&
+                          incoming().acceptedCodeHash is string &&
+                          incoming().acceptedCodeHash == existing().inviteCodeHash &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'partnerUid', 'partnerDisplayName', 'status', 'acceptedCodeHash', 'updatedAt'
+                          ])) ||
+                         // Owner or connected partner revokes the link (one-way transition).
+                         (existing().status in ['INVITED', 'ACTIVE'] &&
+                          (request.auth.uid == existing().ownerUid || request.auth.uid == existing().partnerUid) &&
+                          incoming().partnerUid == existing().partnerUid &&
+                          incoming().partnerDisplayName == existing().partnerDisplayName &&
+                          incoming().status == 'REVOKED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(linkId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /accountability_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) &&
+                    (existing().ownerUid == request.auth.uid || existing().partnerUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.ownerUid == request.auth.uid || resource.data.partnerUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().keys().hasAll([
+                         'linkId', 'ownerUid', 'ownerDisplayName', 'partnerUid',
+                         'featureKey', 'featureLabel', 'reason', 'status',
+                         'expiresAtMs', 'decidedByUid', 'decidedAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'linkId', 'ownerUid', 'ownerDisplayName', 'partnerUid',
+                         'featureKey', 'featureLabel', 'reason', 'status',
+                         'expiresAtMs', 'decidedByUid', 'decidedAtMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().decidedByUid == '' &&
+                       incoming().decidedAtMs == 0 &&
+                       incoming().expiresAtMs > request.time.toMillis() &&
+                       incoming().expiresAtMs <= request.time.toMillis() + 604800000 &&
+                       isValidAccountabilityRequest(incoming()) &&
+                       exists(/databases/$(database)/documents/accountability_links/$(incoming().linkId)) &&
+                       get(/databases/$(database)/documents/accountability_links/$(incoming().linkId)).data.status == 'ACTIVE' &&
+                       get(/databases/$(database)/documents/accountability_links/$(incoming().linkId)).data.ownerUid == request.auth.uid &&
+                       get(/databases/$(database)/documents/accountability_links/$(incoming().linkId)).data.partnerUid == incoming().partnerUid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidAccountabilityRequest(incoming()) &&
+                       incoming().linkId == existing().linkId &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().ownerDisplayName == existing().ownerDisplayName &&
+                       incoming().partnerUid == existing().partnerUid &&
+                       incoming().featureKey == existing().featureKey &&
+                       incoming().featureLabel == existing().featureLabel &&
+                       incoming().reason == existing().reason &&
+                       incoming().expiresAtMs == existing().expiresAtMs &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Connected partner approves or rejects once before expiry (owner can NEVER self-approve).
+                         (request.auth.uid == existing().partnerUid &&
+                          existing().status == 'PENDING' &&
+                          request.time.toMillis() <= existing().expiresAtMs &&
+                          incoming().status in ['APPROVED', 'REJECTED'] &&
+                          incoming().decidedByUid == request.auth.uid &&
+                          incoming().decidedAtMs > 0 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'decidedByUid', 'decidedAtMs', 'updatedAt'
+                          ])) ||
+                         // Owner cancels a pending request.
+                         (request.auth.uid == existing().ownerUid &&
+                          existing().status == 'PENDING' &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().decidedByUid == existing().decidedByUid &&
+                          incoming().decidedAtMs == existing().decidedAtMs &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Owner marks an expired pending request as EXPIRED.
+                         (request.auth.uid == existing().ownerUid &&
+                          existing().status == 'PENDING' &&
+                          request.time.toMillis() > existing().expiresAtMs &&
+                          incoming().status == 'EXPIRED' &&
+                          incoming().decidedByUid == existing().decidedByUid &&
+                          incoming().decidedAtMs == existing().decidedAtMs &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Owner consumes an approved request once so it cannot be replayed.
+                         (request.auth.uid == existing().ownerUid &&
+                          existing().status == 'APPROVED' &&
+                          incoming().status == 'CONSUMED' &&
+                          incoming().decidedByUid == existing().decidedByUid &&
+                          incoming().decidedAtMs == existing().decidedAtMs &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(requestId) && existing().ownerUid == request.auth.uid;
+    }
   }
 }

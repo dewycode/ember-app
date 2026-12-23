@@ -606,6 +606,101 @@ class EmberLocalFirstAndMigrationTest {
         }
     }
 
+    @Test
+    fun offlineSignedInColdStartCreatesLocalProfileInsteadOfHanging() = runBlocking {
+        val h = Harness(tempFolder.root, initialOnline = false)
+        val syncScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            val uid = "offline_signed_in_uid"
+            h.cloud.signedInUid = uid
+            val res = h.repository.initializeSession(uid, "OfflineUser", syncScope)
+            assertTrue(res.isSuccess)
+            val profile = h.db.profileDao().getProfile(uid)
+            assertNotNull("Offline cold start must create a local profile", profile)
+            assertEquals("OfflineUser", profile?.displayName)
+            assertFalse(profile?.isGuest ?: true)
+        } finally {
+            h.close()
+            syncScope.cancel()
+        }
+    }
+
+    @Test
+    fun failingSnapshotListenerReportsErrorWithoutStoppingOtherListeners() = runBlocking {
+        val h = Harness(tempFolder.root, initialOnline = true)
+        val syncScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            val uid = "listener_error_uid"
+            h.cloud.signedInUid = uid
+            h.cloud.throwOnProfileObserve = true
+            h.cloud.seedAccount(
+                uid = uid,
+                snapshot = CloudAccountSnapshot(
+                    profile = UserProfile(id = uid, userId = uid, displayName = "LocalSafe", onboardingCompleted = true),
+                    habitDays = listOf(HabitDay(id = "2026-12-20", userId = uid, dateKey = "2026-12-20", exerciseDone = true))
+                )
+            )
+            h.db.profileDao().upsert(
+                UserProfile(id = uid, userId = uid, displayName = "LocalSafe", onboardingCompleted = true)
+                    .toLocalEntity(uid, isGuest = false, cloudJournalSyncConsent = false, syncStatus = LocalSyncStatus.SYNCED, lastSyncedAtMs = 1L, nowMs = 1L)
+            )
+
+            h.repository.startCloudSync(uid, "LocalSafe", syncScope)
+            delay(80)
+
+            val snap = h.repository.observeDashboard(uid).filterNotNull().first { it.habitDays.isNotEmpty() }
+            assertEquals(1, snap.habitDays.size)
+            assertNotNull("Profile listener error should surface in syncSummary.lastError", snap.syncSummary.lastError)
+            assertEquals("LocalSafe", snap.profile.displayName)
+        } finally {
+            h.close()
+            syncScope.cancel()
+        }
+    }
+
+    @Test
+    fun remoteJournalBatchDoesNotOverrideExplicitLocalOnlyOptOut() = runBlocking {
+        val h = Harness(tempFolder.root, initialOnline = true)
+        val syncScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            val uid = "consent_opt_out_uid"
+            h.cloud.signedInUid = uid
+            h.db.profileDao().upsert(
+                UserProfile(id = uid, userId = uid, displayName = "OptOutUser", onboardingCompleted = true)
+                    .toLocalEntity(
+                        ownerKey = uid,
+                        isGuest = false,
+                        cloudJournalSyncConsent = false,
+                        syncStatus = LocalSyncStatus.SYNCED,
+                        lastSyncedAtMs = 5000L,
+                        nowMs = 5000L
+                    )
+            )
+            h.db.journalDao().upsert(
+                JournalEntry(id = "local_private_1", userId = uid, title = "Private Only", body = "Stay on device")
+                    .toLocalEntity(uid, h.cipher, LocalSyncStatus.LOCAL_ONLY, localOnly = true, nowMs = 5000L)
+            )
+            h.cloud.seedAccount(
+                uid = uid,
+                snapshot = CloudAccountSnapshot(
+                    profile = UserProfile(id = uid, userId = uid, displayName = "OptOutUser", onboardingCompleted = true),
+                    journalEntries = listOf(JournalEntry(id = "remote_1", userId = uid, title = "Old Cloud Entry", body = "Cloud"))
+                )
+            )
+
+            h.repository.startCloudSync(uid, "OptOutUser", syncScope)
+            delay(80)
+
+            val profile = h.db.profileDao().getProfile(uid)
+            assertFalse("Explicit local-only opt-out must not be overridden", profile?.cloudJournalSyncConsent ?: true)
+            val journals = h.db.journalDao().getAllForOwner(uid)
+            assertTrue(journals.any { it.id == "local_private_1" && it.localOnly })
+        } finally {
+            h.close()
+            syncScope.cancel()
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Pure-JVM in-memory implementations of Room DAO interfaces & Cloud Gateway
     // -------------------------------------------------------------------------
@@ -841,6 +936,7 @@ class EmberLocalFirstAndMigrationTest {
     private class FakeEmberCloudGateway : EmberCloudGateway {
         var signedInUid: String? = null
         var failAllCalls: Boolean = false
+        var throwOnProfileObserve: Boolean = false
         var failOnWriteCallNumber: Int? = null
         var omitHabitsOnServerRead: Boolean = false
         var totalWriteCount: Int = 0
@@ -901,7 +997,11 @@ class EmberLocalFirstAndMigrationTest {
         override fun currentUserId(): String? = signedInUid
 
         override fun observeProfile(uid: String): Flow<RemoteSnapshotBatch<UserProfile>> =
-            profileFlows.getOrPut(uid) { MutableStateFlow(RemoteSnapshotBatch(listOfNotNull(accounts[uid]?.profile), false, false)) }
+            if (throwOnProfileObserve) {
+                kotlinx.coroutines.flow.flow { throw IllegalStateException("Simulated profile listener error") }
+            } else {
+                profileFlows.getOrPut(uid) { MutableStateFlow(RemoteSnapshotBatch(listOfNotNull(accounts[uid]?.profile), false, false)) }
+            }
 
         override fun observeHabitDays(uid: String): Flow<RemoteSnapshotBatch<HabitDay>> =
             habitFlows.getOrPut(uid) { MutableStateFlow(RemoteSnapshotBatch(accounts[uid]?.habitDays.orEmpty(), false, false)) }

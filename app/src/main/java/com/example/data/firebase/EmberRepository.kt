@@ -50,11 +50,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
@@ -184,7 +186,8 @@ class EmberRepository(
         }
 
         return try {
-            val hadLegacyPin = if (connectivityMonitor.isOnline.value) {
+            val isOnline = connectivityMonitor.isOnline.value
+            val hadLegacyPin = if (isOnline) {
                 runCatching {
                     cloudGateway.ensureProfileCleanAndCheckLegacyPin(ownerKey, defaultDisplayName)
                 }.getOrDefault(false)
@@ -192,20 +195,23 @@ class EmberRepository(
                 false
             }
 
-            if (syncScope != null) {
-                startCloudSync(ownerKey, defaultDisplayName, syncScope)
-            } else if (localDb.profileDao().getProfile(ownerKey) == null) {
+            if ((!isOnline || syncScope == null) && localDb.profileDao().getProfile(ownerKey) == null) {
                 ensureLocalProfileExists(
                     ownerKey = ownerKey,
                     defaultDisplayName = defaultDisplayName,
                     isGuest = false
                 )
             }
+
+            if (syncScope != null) {
+                startCloudSync(ownerKey, defaultDisplayName, syncScope)
+            }
             Result.success(hadLegacyPin)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Error initializing session for $ownerKey", e)
+            val scopeLabel = if (ownerKey == GUEST_OWNER_KEY) "guest" else "account"
+            runCatching { Log.w(TAG, "Error initializing $scopeLabel session", e) }
             Result.failure(e)
         }
     }
@@ -214,50 +220,71 @@ class EmberRepository(
         if (uid == GUEST_OWNER_KEY || uid.isBlank()) return
         stopCloudSync()
         activeSyncJob = scope.launch {
-            launch {
-                cloudGateway.observeProfile(uid).collect { batch ->
-                    applyRemoteProfile(uid, defaultDisplayName, batch)
-                }
-            }
-            launch {
-                cloudGateway.observeHabitDays(uid).collect { batch ->
-                    applyRemoteHabitDays(uid, batch)
-                }
-            }
-            launch {
-                cloudGateway.observeStreakRuns(uid).collect { batch ->
-                    applyRemoteStreakRuns(uid, batch)
-                }
-            }
-            launch {
-                cloudGateway.observeJournalEntries(uid).collect { batch ->
-                    applyRemoteJournalEntries(uid, batch)
-                }
-            }
-            launch {
-                cloudGateway.observeSupportSessions(uid).collect { batch ->
-                    applyRemoteSupportSessions(uid, batch)
-                }
-            }
-            launch {
-                cloudGateway.observeChallenges(uid).collect { batch ->
-                    applyRemoteChallenges(uid, batch)
-                }
-            }
-            launch {
-                connectivityMonitor.isOnline
-                    .drop(1)
-                    .collect { online ->
-                        if (online && cloudGateway.currentUserId() == uid) {
-                            flushPendingSync(uid)
+            supervisorScope {
+                launch {
+                    cloudGateway.observeProfile(uid)
+                        .catch { e -> handleListenerError("profile", e) }
+                        .collect { batch ->
+                            applyRemoteProfile(uid, defaultDisplayName, batch)
                         }
-                    }
-            }
-            // Initial flush of any offline changes queued in prior sessions
-            if (connectivityMonitor.isOnline.value && cloudGateway.currentUserId() == uid) {
-                flushPendingSync(uid)
+                }
+                launch {
+                    cloudGateway.observeHabitDays(uid)
+                        .catch { e -> handleListenerError("habits", e) }
+                        .collect { batch ->
+                            applyRemoteHabitDays(uid, batch)
+                        }
+                }
+                launch {
+                    cloudGateway.observeStreakRuns(uid)
+                        .catch { e -> handleListenerError("streak runs", e) }
+                        .collect { batch ->
+                            applyRemoteStreakRuns(uid, batch)
+                        }
+                }
+                launch {
+                    cloudGateway.observeJournalEntries(uid)
+                        .catch { e -> handleListenerError("journal entries", e) }
+                        .collect { batch ->
+                            applyRemoteJournalEntries(uid, batch)
+                        }
+                }
+                launch {
+                    cloudGateway.observeSupportSessions(uid)
+                        .catch { e -> handleListenerError("support sessions", e) }
+                        .collect { batch ->
+                            applyRemoteSupportSessions(uid, batch)
+                        }
+                }
+                launch {
+                    cloudGateway.observeChallenges(uid)
+                        .catch { e -> handleListenerError("challenges", e) }
+                        .collect { batch ->
+                            applyRemoteChallenges(uid, batch)
+                        }
+                }
+                launch {
+                    connectivityMonitor.isOnline
+                        .drop(1)
+                        .collect { online ->
+                            if (online && cloudGateway.currentUserId() == uid) {
+                                flushPendingSync(uid)
+                            }
+                        }
+                }
+                // Initial flush of any offline changes queued in prior sessions
+                if (connectivityMonitor.isOnline.value && cloudGateway.currentUserId() == uid) {
+                    flushPendingSync(uid)
+                }
             }
         }
+    }
+
+    private fun handleListenerError(streamName: String, error: Throwable) {
+        if (error is CancellationException) throw error
+        runCatching { Log.w(TAG, "Cloud sync listener paused for $streamName", error) }
+        _lastSyncError.value = error.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: "Cloud sync paused — local data remains safe."
     }
 
     fun stopCloudSync() {
@@ -784,6 +811,8 @@ class EmberRepository(
         localDb.profileDao().upsert(
             current.copy(
                 cloudJournalSyncConsent = enabled,
+                // Ensure an explicit opt-out is never overwritten by a later remote journal batch.
+                lastSyncedAtMs = if (!enabled) maxOf(current.lastSyncedAtMs, 1L) else current.lastSyncedAtMs,
                 updatedAtMs = nowMs
             )
         )
@@ -1134,12 +1163,19 @@ class EmberRepository(
             // remote journals already present, default consent to true on initial hydration.
             val existingJournalsSynced = localDb.journalDao().getAllForOwner(uid).any { !it.localOnly }
             val consent = local?.cloudJournalSyncConsent ?: existingJournalsSynced
+            // Defer stamping lastSyncedAtMs on initial profile creation until journal hydration checks
+            // whether this existing cloud account already has synced journal entries.
+            val nextLastSyncedAtMs = when {
+                local == null && !existingJournalsSynced -> 0L
+                !batch.isFromCache -> nowMs
+                else -> local?.lastSyncedAtMs ?: 0L
+            }
             val candidate = remote.toLocalEntity(
                 ownerKey = uid,
                 isGuest = false,
                 cloudJournalSyncConsent = consent,
                 syncStatus = LocalSyncStatus.SYNCED,
-                lastSyncedAtMs = if (!batch.isFromCache) nowMs else (local?.lastSyncedAtMs ?: 0L),
+                lastSyncedAtMs = nextLastSyncedAtMs,
                 nowMs = nowMs
             )
             if (!profileContentEquals(local, candidate)) {
@@ -1205,14 +1241,24 @@ class EmberRepository(
             val existingList = localDb.journalDao().getAllForOwner(uid)
             val existingMap = existingList.associateBy { it.id }
             val hadSyncedJournalsBefore = existingList.any { !it.localOnly }
+            val hasLocalOnlyJournals = existingList.any { it.localOnly }
             val toUpsert = mutableListOf<LocalJournalEntryEntity>()
             val nowMs = System.currentTimeMillis()
 
-            // If cloud already contains journal entries on initial hydration, honor existing cloud sync
-            if (batch.items.isNotEmpty() && !hadSyncedJournalsBefore) {
+            // Only auto-enable cloud journal sync on initial hydration before any local opt-out
+            if (!hadSyncedJournalsBefore && !hasLocalOnlyJournals) {
                 localDb.profileDao().getProfile(uid)?.let { prof ->
-                    if (!prof.cloudJournalSyncConsent) {
-                        localDb.profileDao().upsert(prof.copy(cloudJournalSyncConsent = true))
+                    if (!prof.cloudJournalSyncConsent && prof.lastSyncedAtMs == 0L) {
+                        if (batch.items.isNotEmpty()) {
+                            localDb.profileDao().upsert(
+                                prof.copy(
+                                    cloudJournalSyncConsent = true,
+                                    lastSyncedAtMs = if (!batch.isFromCache) nowMs else prof.lastSyncedAtMs
+                                )
+                            )
+                        } else if (!batch.isFromCache) {
+                            localDb.profileDao().upsert(prof.copy(lastSyncedAtMs = nowMs))
+                        }
                     }
                 }
             }

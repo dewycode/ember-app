@@ -35,8 +35,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -179,9 +181,11 @@ fun WeeklyActivityStrip(
     nowMs: Long,
     modifier: Modifier = Modifier
 ) {
-    val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    val startKey = if (streakStartedAtMs > 0L) fmt.format(streakStartedAtMs) else ""
-    val todayKey = fmt.format(nowMs)
+    val fmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+    val startKey = remember(streakStartedAtMs) {
+        if (streakStartedAtMs > 0L) fmt.format(streakStartedAtMs) else ""
+    }
+    val todayKey = remember(nowMs / 60_000L) { fmt.format(nowMs) }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -336,20 +340,33 @@ fun MonthlyCalendarView(
     nowMs: Long,
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    selectedDateKey: String? = null,
+    onSelectDate: (String) -> Unit = {},
+    onJumpToToday: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val cal = Calendar.getInstance().apply {
-        set(Calendar.YEAR, year)
-        set(Calendar.MONTH, monthZeroBased)
-        set(Calendar.DAY_OF_MONTH, 1)
+    val monthFmt = remember { SimpleDateFormat("MMMM yyyy", Locale.US) }
+    val keyFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+    val monthInfo = remember(year, monthZeroBased) {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, monthZeroBased)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        Triple(
+            monthFmt.format(cal.time),
+            cal.getActualMaximum(Calendar.DAY_OF_MONTH),
+            (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY + 7) % 7
+        )
     }
-    val monthTitle = SimpleDateFormat("MMMM yyyy", Locale.US).format(cal.time)
-    val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val leadingBlanks = (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY + 7) % 7
+    val monthTitle = monthInfo.first
+    val daysInMonth = monthInfo.second
+    val leadingBlanks = monthInfo.third
 
-    val keyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    val todayKey = keyFmt.format(nowMs)
-    val streakStartKey = if (streakStartedAtMs > 0L) keyFmt.format(streakStartedAtMs) else ""
+    val todayKey = remember(nowMs / 60_000L) { keyFmt.format(nowMs) }
+    val streakStartKey = remember(streakStartedAtMs) {
+        if (streakStartedAtMs > 0L) keyFmt.format(streakStartedAtMs) else ""
+    }
 
     EmberCard(modifier = modifier, contentPadding = PaddingValues(16.dp)) {
         Row(
@@ -364,11 +381,25 @@ fun MonthlyCalendarView(
                     tint = EmberColors.SecondaryText
                 )
             }
-            Text(
-                text = monthTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = EmberColors.PrimaryText
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = monthTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = EmberColors.PrimaryText
+                )
+                if (onJumpToToday != null) {
+                    TextButton(
+                        onClick = onJumpToToday,
+                        modifier = Modifier.testTag("calendar_jump_today")
+                    ) {
+                        Text(
+                            text = "Jump to Today",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = EmberColors.PrimaryBright
+                        )
+                    }
+                }
+            }
             IconButton(onClick = onNextMonth, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.ChevronRight,
@@ -408,19 +439,37 @@ fun MonthlyCalendarView(
                         } else {
                             val dateKey = String.format(Locale.US, "%04d-%02d-%02d", year, monthZeroBased + 1, dayNum)
                             val habit = habitMap[dateKey]
+                            val completed = habit?.completedCount ?: 0
                             val isToday = dateKey == todayKey
+                            val isSelected = dateKey == selectedDateKey
+                            val isFuture = dateKey > todayKey
+                            val wasResetDay = habit != null && !habit.trackedClean
                             val isStreakDay = streakStartKey.isNotEmpty() && dateKey >= streakStartKey && dateKey <= todayKey
                             val bg = when {
-                                (habit?.completedCount ?: 0) >= 3 -> EmberColors.SuccessTeal.copy(alpha = 0.28f)
-                                (habit?.completedCount ?: 0) > 0 -> EmberColors.Primary.copy(alpha = 0.24f)
+                                wasResetDay -> EmberColors.DangerCoral.copy(alpha = 0.18f)
+                                completed >= 3 -> EmberColors.SuccessTeal.copy(alpha = 0.28f)
+                                completed > 0 -> EmberColors.Primary.copy(alpha = 0.24f)
                                 isStreakDay -> EmberColors.ElevatedCard
                                 else -> EmberColors.SecondaryBackground
                             }
                             val border = when {
-                                isToday -> EmberColors.PrimaryBright
-                                (habit?.completedCount ?: 0) >= 3 -> EmberColors.SuccessTeal.copy(alpha = 0.7f)
+                                isSelected -> EmberColors.PrimaryBright
+                                isToday -> EmberColors.Primary
+                                wasResetDay -> EmberColors.DangerCoral.copy(alpha = 0.6f)
+                                completed >= 3 -> EmberColors.SuccessTeal.copy(alpha = 0.7f)
                                 isStreakDay -> EmberColors.Primary.copy(alpha = 0.4f)
                                 else -> EmberColors.Border.copy(alpha = 0.6f)
+                            }
+                            val dayDescription = buildString {
+                                append("$dateKey, ")
+                                when {
+                                    wasResetDay -> append("reset logged")
+                                    completed > 0 -> append("$completed of 3 habits completed")
+                                    isStreakDay -> append("tracked streak day")
+                                    isFuture -> append("upcoming day")
+                                    else -> append("no habits logged")
+                                }
+                                if (isToday) append(", today")
                             }
                             Box(
                                 modifier = Modifier
@@ -428,14 +477,38 @@ fun MonthlyCalendarView(
                                     .aspectRatio(1f)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(bg)
-                                    .border(1.dp, border, RoundedCornerShape(10.dp)),
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = border,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onSelectDate(dateKey) }
+                                    .semantics { contentDescription = dayDescription }
+                                    .testTag("calendar_day_$dateKey"),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "$dayNum",
-                                    style = MaterialTheme.typography.labelMedium.tabular(),
-                                    color = if (isToday) EmberColors.PrimaryBright else EmberColors.PrimaryText
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "$dayNum",
+                                        style = MaterialTheme.typography.labelMedium.tabular(),
+                                        color = when {
+                                            isSelected || isToday -> EmberColors.PrimaryBright
+                                            isFuture -> EmberColors.MutedText.copy(alpha = 0.55f)
+                                            else -> EmberColors.PrimaryText
+                                        }
+                                    )
+                                    if (wasResetDay || isToday) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(4.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (wasResetDay) EmberColors.DangerCoral else EmberColors.PrimaryBright
+                                                )
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -425,14 +425,13 @@ class EmberMigrationEngine(
                 val journalsForCloud = if (includePrivateJournal) {
                     decryptedJournals.map { (entity, domain) -> domain to entity.createdAtMs }
                 } else emptyList()
+                val cloudJournalIds = cloud.journalEntries.mapTo(HashSet()) { it.id }
                 val localOnlyJournals = if (!includePrivateJournal) {
-                    decryptedJournals.map { (entity, _) ->
-                        entity.copy(
-                            ownerKey = targetUid,
-                            syncStatus = LocalSyncStatus.LOCAL_ONLY.name,
-                            localOnly = true
-                        )
-                    }
+                    avoidLocalOnlyJournalCollisions(
+                        guestJournals = decryptedJournals.map { it.first },
+                        cloudJournalIds = cloudJournalIds,
+                        targetUid = targetUid
+                    )
                 } else emptyList()
 
                 val staleCloudJournalsToDelete = if (
@@ -519,13 +518,11 @@ class EmberMigrationEngine(
                 } else emptyList()
 
                 val localOnlyJournals = if (!includePrivateJournal) {
-                    guestJournals.map {
-                        it.copy(
-                            ownerKey = targetUid,
-                            syncStatus = LocalSyncStatus.LOCAL_ONLY.name,
-                            localOnly = true
-                        )
-                    }
+                    avoidLocalOnlyJournalCollisions(
+                        guestJournals = guestJournals,
+                        cloudJournalIds = cloudJournalIds,
+                        targetUid = targetUid
+                    )
                 } else emptyList()
 
                 val consent = includePrivateJournal || cloud.journalEntries.isNotEmpty()
@@ -736,4 +733,33 @@ class EmberMigrationEngine(
         val localOnlyJournalsToKeep: List<LocalJournalEntryEntity>,
         val finalJournalSyncConsent: Boolean = false
     )
+
+    companion object {
+        internal fun avoidLocalOnlyJournalCollisions(
+            guestJournals: List<LocalJournalEntryEntity>,
+            cloudJournalIds: Set<String>,
+            targetUid: String
+        ): List<LocalJournalEntryEntity> {
+            val reserved = HashSet<String>(cloudJournalIds)
+            return guestJournals.map { entity ->
+                var resolvedId = entity.id
+                if (resolvedId in reserved) {
+                    var suffix = 1
+                    var candidate = "${entity.id}_local"
+                    while (candidate in reserved) {
+                        suffix += 1
+                        candidate = "${entity.id}_local_$suffix"
+                    }
+                    resolvedId = candidate
+                }
+                reserved.add(resolvedId)
+                entity.copy(
+                    id = resolvedId,
+                    ownerKey = targetUid,
+                    syncStatus = LocalSyncStatus.LOCAL_ONLY.name,
+                    localOnly = true
+                )
+            }
+        }
+    }
 }

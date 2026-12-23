@@ -9,9 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -34,6 +40,29 @@ import com.example.data.model.AchievementSpec
 import com.example.data.model.SupportExerciseType
 import com.example.ui.theme.EmberColors
 import com.example.ui.theme.tabular
+
+object SupportTriggerCatalog {
+    val triggers: List<String> = listOf(
+        "Stress",
+        "Boredom",
+        "Late Night",
+        "Loneliness",
+        "Fatigue",
+        "Social Cue",
+        "Habit Loop"
+    )
+
+    fun formatOutcomeNote(selectedTriggers: Collection<String>, rawNote: String, maxLength: Int = 500): String {
+        val cleanNote = rawNote.trim()
+        val ordered = triggers.filter { it in selectedTriggers }
+        val combined = when {
+            ordered.isEmpty() -> cleanNote
+            cleanNote.isEmpty() -> "Triggers: ${ordered.joinToString(", ")}"
+            else -> "Triggers: ${ordered.joinToString(", ")} | $cleanNote"
+        }
+        return combined.take(maxLength)
+    }
+}
 
 @Composable
 fun ResetConfirmationDialog(
@@ -104,6 +133,7 @@ fun ResetConfirmationDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SupportCompletionDialog(
     exerciseType: SupportExerciseType,
@@ -114,6 +144,7 @@ fun SupportCompletionDialog(
 ) {
     var urgeBefore by remember { mutableFloatStateOf(7f) }
     var urgeAfter by remember { mutableFloatStateOf(3f) }
+    var selectedTriggers by remember { mutableStateOf(emptySet<String>()) }
     var note by remember { mutableStateOf("") }
 
     AlertDialog(
@@ -123,7 +154,10 @@ fun SupportCompletionDialog(
         textContentColor = EmberColors.SecondaryText,
         title = { Text("Session Complete") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = EmberColors.TealContainer,
@@ -179,9 +213,41 @@ fun SupportCompletionDialog(
                     )
                 )
 
+                Text(
+                    text = "What triggered this urge? (optional)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = EmberColors.SecondaryText
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    SupportTriggerCatalog.triggers.forEach { trigger ->
+                        val selected = trigger in selectedTriggers
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                selectedTriggers = if (selected) {
+                                    selectedTriggers - trigger
+                                } else {
+                                    selectedTriggers + trigger
+                                }
+                            },
+                            label = { Text(trigger) },
+                            modifier = Modifier.testTag("support_trigger_${trigger.lowercase().replace(" ", "_")}"),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = EmberColors.PrimaryContainer,
+                                selectedLabelColor = EmberColors.PrimaryBright,
+                                containerColor = EmberColors.SecondaryBackground,
+                                labelColor = EmberColors.SecondaryText
+                            )
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = note,
-                    onValueChange = { if (it.length <= 500) note = it },
+                    onValueChange = { if (it.length <= 400) note = it },
                     label = { Text("Quick note (optional)") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -195,7 +261,10 @@ fun SupportCompletionDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(urgeBefore.toInt(), urgeAfter.toInt(), note) },
+                onClick = {
+                    val formatted = SupportTriggerCatalog.formatOutcomeNote(selectedTriggers, note)
+                    onSave(urgeBefore.toInt(), urgeAfter.toInt(), formatted)
+                },
                 modifier = Modifier.testTag("support_completion_save")
             ) {
                 Text("Save to Insights", color = EmberColors.PrimaryBright)

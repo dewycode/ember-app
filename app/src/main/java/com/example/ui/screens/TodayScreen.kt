@@ -26,11 +26,13 @@ import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,9 +43,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.data.model.CommitmentDashboardSnapshot
 import com.example.data.model.EmberCatalog
 import com.example.data.model.HabitDay
 import com.example.data.model.HabitType
+import com.example.data.model.ProtectionPermissionType
 import com.example.data.model.SamplePreviewData
 import com.example.ui.components.EmberCard
 import com.example.ui.components.EmberPrimaryButton
@@ -69,6 +73,11 @@ fun TodayScreen(
     onOpenUrgeSupport: () -> Unit,
     onToggleHabit: (HabitType, HabitDay?) -> Unit,
     onOpenJournal: () -> Unit,
+    onOpenProtect: () -> Unit = {},
+    commitmentSnapshot: CommitmentDashboardSnapshot? = null,
+    onOpenCommitmentStatus: () -> Unit = {},
+    onOpenCommitmentCompletion: () -> Unit = {},
+    onRestorePermission: (ProtectionPermissionType) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = data.profile
@@ -139,15 +148,49 @@ fun TodayScreen(
                     )
                 }
                 Surface(
+                    onClick = onOpenProtect,
                     shape = RoundedCornerShape(12.dp),
                     color = EmberColors.Card,
-                    border = BorderStroke(1.dp, EmberColors.Border)
+                    border = BorderStroke(
+                        1.dp,
+                        if (profile.protectModeEnum.name == "OFF") EmberColors.Border else EmberColors.Primary.copy(alpha = 0.55f)
+                    ),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("today_protect_shortcut")
                 ) {
-                    Text(
-                        text = "Protect: ${profile.protectModeEnum.label}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (profile.protectModeEnum.name == "OFF") EmberColors.MutedText else EmberColors.PrimaryBright,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shield,
+                            contentDescription = "Open Protect settings",
+                            tint = if (profile.protectModeEnum.name == "OFF") EmberColors.MutedText else EmberColors.PrimaryBright,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Protect: ${profile.protectModeEnum.label}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (profile.protectModeEnum.name == "OFF") EmberColors.MutedText else EmberColors.PrimaryBright
+                        )
+                    }
+                }
+            }
+
+            if (commitmentSnapshot != null) {
+                if (commitmentSnapshot.shouldShowCompletionBanner) {
+                    CommitmentCompletionBanner(
+                        durationDays = commitmentSnapshot.config.durationDays,
+                        onViewCompletion = onOpenCommitmentCompletion
+                    )
+                }
+                if (commitmentSnapshot.shouldShowWarningBanner) {
+                    PermissionWarningBanner(
+                        interruptedPermissions = commitmentSnapshot.interruptedMonitoredPermissions,
+                        onOpenStatus = onOpenCommitmentStatus,
+                        onRestorePermission = onRestorePermission
                     )
                 }
             }
