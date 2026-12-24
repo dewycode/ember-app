@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="188.64dp"
+    android:height="120dp"
+    android:viewportWidth="188.64"
+    android:viewportHeight="120">
+    <path
+        android:name="ribbon_1"
+        android:fillColor="#141619"
+        android:pathData="M10.00,10.00 L65.00,110.00 L104.62,37.96 L121.38,74.69 L129.19,60.49 L106.15,10.00 L105.16,10.00 L65.00,83.02 L24.84,10.00 Z" />
+    <path
+        android:name="ribbon_2"
+        android:fillColor="#141619"
+        android:pathData="M163.81,10.00 L123.64,83.02 L106.25,51.40 L82.05,80.67 L88.79,92.93 L104.08,74.43 L123.64,110.00 L178.64,10.00 Z" />
+</vector>

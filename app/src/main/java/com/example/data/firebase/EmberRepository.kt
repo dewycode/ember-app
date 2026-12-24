@@ -94,13 +94,19 @@ class EmberRepository(
 ) {
     constructor(
         context: Context,
-        db: FirebaseFirestore = FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        ),
-        auth: FirebaseAuth = Firebase.auth
+        db: FirebaseFirestore? = null,
+        auth: FirebaseAuth? = null
     ) : this(
         localDb = EmberDatabase.getInstance(context),
-        cloudGateway = FirestoreCloudGateway(db, auth),
+        cloudGateway = run {
+            val resolvedDb = db ?: FirebaseRuntimeConfig.getFirestoreOrNull(context)
+            val resolvedAuth = auth ?: FirebaseRuntimeConfig.getFirebaseAuthOrNull(context)
+            if (resolvedDb != null && resolvedAuth != null) {
+                FirestoreCloudGateway(resolvedDb, resolvedAuth)
+            } else {
+                UnavailableEmberCloudGateway
+            }
+        },
         cipher = AndroidKeystoreFieldCipher(),
         localSecurityStore = LocalSecurityStore(context),
         sessionStore = AppSessionStore(context),

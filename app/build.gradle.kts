@@ -1,11 +1,8 @@
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
 }
 
 android {
@@ -78,7 +75,39 @@ secrets {
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
 }
 
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+val googleServicesFile = layout.projectDirectory.file("google-services.json").asFile
+val hasValidGoogleServices = run {
+  if (!googleServicesFile.isFile || googleServicesFile.length() == 0L) {
+    return@run false
+  }
+  try {
+    @Suppress("UNCHECKED_CAST")
+    val parsed = groovy.json.JsonSlurper().parse(googleServicesFile) as? Map<String, Any?>
+      ?: return@run false
+    val projectInfo = parsed["project_info"] as? Map<String, Any?> ?: return@run false
+    val projectId = projectInfo["project_id"] as? String
+    if (projectId.isNullOrBlank()) return@run false
+    val clients = parsed["client"] as? List<*> ?: return@run false
+    clients.any { entry ->
+      val clientMap = entry as? Map<String, Any?> ?: return@any false
+      val clientInfo = clientMap["client_info"] as? Map<String, Any?> ?: return@any false
+      val androidInfo = clientInfo["android_client_info"] as? Map<String, Any?> ?: return@any false
+      androidInfo["package_name"] == android.defaultConfig.applicationId
+    }
+  } catch (e: Exception) {
+    logger.warn("Ignoring invalid app/google-services.json: ${e.message}")
+    false
+  }
+}
+
+if (hasValidGoogleServices) {
+  apply(plugin = "com.google.gms.google-services")
+} else {
+  logger.warn(
+    "app/google-services.json is absent or invalid for ${android.defaultConfig.applicationId}; " +
+      "skipping Google Services plugin. Guest Mode remains fully functional."
+  )
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.

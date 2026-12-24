@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.data.firebase.FirebaseRuntimeConfig
 import com.example.data.firebase.GoogleSignInButton
 import com.example.data.firebase.attemptAutoSignIn
 import com.example.ui.components.EmberBrandMark
@@ -73,11 +74,16 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val googleSignInAvailable = remember(context) {
+        FirebaseRuntimeConfig.isGoogleSignInAvailable(context)
+    }
+    val credentialManager = remember(context, googleSignInAvailable) {
+        if (googleSignInAvailable) runCatching { CredentialManager.create(context) }.getOrNull() else null
+    }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(attemptSilentSignIn) {
-        if (attemptSilentSignIn) {
+    LaunchedEffect(attemptSilentSignIn, googleSignInAvailable) {
+        if (attemptSilentSignIn && googleSignInAvailable && credentialManager != null) {
             attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
@@ -152,30 +158,56 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            GoogleSignInButton(
-                label = "Continue with Google",
-                onAuthSuccess = {
-                    errorMessage = null
-                    onAuthSuccess()
-                },
-                onAuthError = { msg -> errorMessage = msg }
-            )
+            if (googleSignInAvailable) {
+                GoogleSignInButton(
+                    label = "Continue with Google",
+                    onAuthSuccess = {
+                        errorMessage = null
+                        onAuthSuccess()
+                    },
+                    onAuthError = { msg -> errorMessage = msg }
+                )
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            EmberSecondaryButton(
-                text = if (hasExistingGuestData) "Resume Guest Mode" else "Continue as Guest",
-                onClick = onContinueAsGuest,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("continue_as_guest_button")
-            )
+                EmberSecondaryButton(
+                    text = if (hasExistingGuestData) "Resume Guest Mode" else "Continue as Guest",
+                    onClick = onContinueAsGuest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("continue_as_guest_button")
+                )
+            } else {
+                EmberPrimaryButton(
+                    text = if (hasExistingGuestData) "Resume Guest Mode" else "Continue as Guest",
+                    onClick = onContinueAsGuest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("continue_as_guest_button")
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                GoogleSignInButton(
+                    label = "Continue with Google",
+                    onAuthSuccess = {
+                        errorMessage = null
+                        onAuthSuccess()
+                    },
+                    onAuthError = { msg -> errorMessage = msg }
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Guest Mode stores all records on this device only (with encrypted private notes) and is not backed up to the cloud unless you connect a Google account later.",
+                text = if (googleSignInAvailable) {
+                    "Guest Mode stores all records on this device only (with encrypted private notes) and is not backed up to the cloud unless you connect a Google account later."
+                } else {
+                    "This build runs locally in Guest Mode with all records stored on this device (encrypted private notes). Google Sign-In and cloud sync are not configured in this build."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = EmberColors.MutedText,
                 textAlign = TextAlign.Center,

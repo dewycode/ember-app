@@ -33,7 +33,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.data.firebase.EmberRepository
+import com.example.data.firebase.FirebaseRuntimeConfig
 import com.example.data.firebase.FirestoreCloudGateway
+import com.example.data.firebase.UnavailableEmberCloudGateway
 import com.example.data.firebase.onGoogleSignInClicked
 import com.example.data.firebase.signOutUser
 import com.example.data.local.AndroidConnectivityMonitor
@@ -51,12 +53,25 @@ import com.example.data.security.DeviceAuthHelper
 import com.example.data.security.LocalSecurityStore
 import com.example.data.security.LockPolicy
 import com.example.data.security.PersistedSessionMode
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.example.ui.components.EmberBottomBar
 import com.example.ui.components.EmberErrorState
 import com.example.ui.components.EmberLoadingState
 import com.example.ui.components.EmberNavigationDrawerSheet
 import com.example.ui.components.EmberTab
 import com.example.ui.components.EmberTopAppBar
+import com.example.ui.components.WillguardFloatingBottomBar
+import com.example.ui.components.WillguardHomeTopBar
 import com.example.ui.screens.AchievementDetailDialog
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ChallengesScreen
@@ -78,6 +93,8 @@ import com.example.ui.screens.UrgeSupportScreen
 import com.example.ui.screens.VerifyPinDialog
 import com.example.ui.theme.EmberColors
 import com.example.ui.theme.EmberTheme
+import com.example.ui.theme.HarborSteelTheme
+import com.example.ui.theme.TodayAtmosphereBackground
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
 import com.google.firebase.Firebase
@@ -122,24 +139,35 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun EmberAppRoot(
-    auth: FirebaseAuth = Firebase.auth,
+    auth: FirebaseAuth? = null,
     pendingOpenRoute: String? = null,
     onPendingOpenRouteConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val resolvedAuth = remember(appContext, auth) {
+        auth ?: FirebaseRuntimeConfig.getFirebaseAuthOrNull(appContext)
+    }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
 
     val localDb = remember(appContext) { EmberDatabase.getInstance(appContext) }
     val sessionStore = remember(appContext) { AppSessionStore(appContext) }
     val localSecurityStore = remember(appContext) { LocalSecurityStore(appContext) }
     val cipher = remember { AndroidKeystoreFieldCipher() }
     val connectivityMonitor = remember(appContext) { AndroidConnectivityMonitor(appContext) }
-    val firestore = remember(appContext) {
-        FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+    val firestore = remember(appContext, resolvedAuth) {
+        if (resolvedAuth != null) FirebaseRuntimeConfig.getFirestoreOrNull(appContext) else null
     }
-    val cloudGateway = remember(firestore, auth) { FirestoreCloudGateway(firestore, auth) }
+    val cloudGateway = remember(firestore, resolvedAuth) {
+        if (firestore != null && resolvedAuth != null) {
+            FirestoreCloudGateway(firestore, resolvedAuth)
+        } else {
+            UnavailableEmberCloudGateway
+        }
+    }
     val repository = remember(localDb, cloudGateway, cipher, localSecurityStore, sessionStore, connectivityMonitor) {
         EmberRepository(
             localDb = localDb,
@@ -160,13 +188,17 @@ fun EmberAppRoot(
         )
     }
 
-    var currentUser by remember { mutableStateOf(auth.currentUser) }
-    DisposableEffect(auth) {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            currentUser = firebaseAuth.currentUser
+    var currentUser by remember(resolvedAuth) { mutableStateOf(resolvedAuth?.currentUser) }
+    DisposableEffect(resolvedAuth) {
+        if (resolvedAuth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                currentUser = firebaseAuth.currentUser
+            }
+            resolvedAuth.addAuthStateListener(listener)
+            onDispose { resolvedAuth.removeAuthStateListener(listener) }
         }
-        auth.addAuthStateListener(listener)
-        onDispose { auth.removeAuthStateListener(listener) }
     }
 
     val persistedSessionMode by sessionStore.sessionMode.collectAsStateWithLifecycle(initialValue = null)
@@ -238,8 +270,13 @@ fun EmberAppRoot(
                                 suppressAutoSignIn = true
                                 migrationEngine.dismiss()
                                 sessionStore.setGuestMode(true)
-                                signOutUser(credentialManager, scope) {
-                                    currentUser = auth.currentUser
+                                if (credentialManager != null) {
+                                    signOutUser(credentialManager, scope) {
+                                        currentUser = resolvedAuth?.currentUser
+                                    }
+                                } else {
+                                    resolvedAuth?.signOut()
+                                    currentUser = resolvedAuth?.currentUser
                                 }
                             }
                         }
@@ -259,8 +296,13 @@ fun EmberAppRoot(
                             scope.launch {
                                 suppressAutoSignIn = true
                                 sessionStore.setGuestMode(false)
-                                signOutUser(credentialManager, scope) {
-                                    currentUser = auth.currentUser
+                                if (credentialManager != null) {
+                                    signOutUser(credentialManager, scope) {
+                                        currentUser = resolvedAuth?.currentUser
+                                    }
+                                } else {
+                                    resolvedAuth?.signOut()
+                                    currentUser = resolvedAuth?.currentUser
                                 }
                             }
                         },
@@ -279,15 +321,19 @@ fun EmberAppRoot(
                     repository = repository,
                     localSecurityStore = localSecurityStore,
                     onConnectGoogle = { onError ->
-                        onGoogleSignInClicked(
-                            context = context,
-                            credentialManager = credentialManager,
-                            onAuthSuccess = {
-                                currentUser = auth.currentUser
-                            },
-                            onAuthError = onError,
-                            scope = scope
-                        )
+                        if (resolvedAuth == null || credentialManager == null || !FirebaseRuntimeConfig.isGoogleSignInAvailable(appContext)) {
+                            onError("Google Sign-In is unavailable in this build because Firebase is not configured.")
+                        } else {
+                            onGoogleSignInClicked(
+                                context = context,
+                                credentialManager = credentialManager,
+                                onAuthSuccess = {
+                                    currentUser = resolvedAuth.currentUser
+                                },
+                                onAuthError = onError,
+                                scope = scope
+                            )
+                        }
                     },
                     onExitGuestToWelcome = {
                         scope.launch {
@@ -310,12 +356,12 @@ fun EmberAppRoot(
         else -> {
             EmberTheme {
                 AuthScreen(
-                    onAuthSuccess = { currentUser = auth.currentUser },
+                    onAuthSuccess = { currentUser = resolvedAuth?.currentUser },
                     onContinueAsGuest = {
                         scope.launch { sessionStore.setGuestMode(true) }
                     },
                     hasExistingGuestData = hasGuestDataForAuth,
-                    attemptSilentSignIn = !suppressAutoSignIn && !hasGuestDataForAuth
+                    attemptSilentSignIn = !suppressAutoSignIn && !hasGuestDataForAuth && resolvedAuth != null
                 )
             }
         }
@@ -461,12 +507,18 @@ private fun MainEmberNavigator(
     val dnsMessage by dnsViewModel.message.collectAsStateWithLifecycle()
 
     val accountabilityKey = if (data.isGuest) "acc_guest" else "acc_${data.profile.userId}"
-    val accountabilityRepository = remember(appContext, accountabilityKey) {
+    val accountabilityRepository = remember(appContext, accountabilityKey, data.isGuest) {
         val db = EmberDatabase.getInstance(appContext)
-        val fs = FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+        val remoteGateway = if (data.isGuest) {
+            null
+        } else {
+            val fs = FirebaseRuntimeConfig.getFirestoreOrNull(appContext)
+            val fa = FirebaseRuntimeConfig.getFirebaseAuthOrNull(appContext)
+            if (fs != null && fa != null) FirestoreAccountabilityGateway(fs, fa) else null
+        }
         AccountabilityRepository(
             localStore = db,
-            remoteGateway = FirestoreAccountabilityGateway(fs, Firebase.auth),
+            remoteGateway = remoteGateway,
             accessibilityProbeProvider = { AccountabilityRepository.probeAccessibility(appContext) }
         )
     }
@@ -690,6 +742,20 @@ private fun MainEmberNavigator(
         }
     }
 
+    val isTodayRoute = currentRoute == EmberTab.TODAY.route || currentRoute == null
+    val todayScrollState = rememberScrollState()
+    val isTodayScrolled by remember { derivedStateOf { todayScrollState.value > 80 } }
+
+    val view = LocalView.current
+    val isThemeDark = HarborSteelTheme.isDark
+    SideEffect {
+        val activity = view.context as? Activity ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(activity.window, view)
+        val useDarkBarIcons = !isTodayRoute && !isThemeDark
+        controller.isAppearanceLightStatusBars = useDarkBarIcons
+        controller.isAppearanceLightNavigationBars = useDarkBarIcons
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = !isImmersiveUrgeRoute,
@@ -715,66 +781,99 @@ private fun MainEmberNavigator(
             )
         }
     ) {
-        Scaffold(
-            containerColor = EmberColors.Background,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                if (!isImmersiveUrgeRoute) {
-                    EmberTopAppBar(
-                        title = topBarTitle,
-                        onOpenDrawer = { scope.launch { drawerState.open() } },
-                        onUrgeSupportClick = {
-                            navController.navigate("urge_support") { launchSingleTop = true }
-                        },
-                        onSettingsClick = {
-                            navController.navigate("settings") { launchSingleTop = true }
+        val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val scaffoldContent: @Composable () -> Unit = {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Scaffold(
+                    containerColor = if (isTodayRoute) Color.Transparent else EmberColors.Background,
+                    snackbarHost = {
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = if (isTodayRoute) {
+                                Modifier.padding(bottom = 86.dp + navBarBottomPadding)
+                            } else {
+                                Modifier
+                            }
+                        )
+                    },
+                    topBar = {
+                        if (!isImmersiveUrgeRoute) {
+                            if (isTodayRoute) {
+                                WillguardHomeTopBar(
+                                    isScrolled = isTodayScrolled,
+                                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                                    onUrgeSupportClick = {
+                                        navController.navigate("urge_support") { launchSingleTop = true }
+                                    },
+                                    onSettingsClick = {
+                                        navController.navigate("settings") { launchSingleTop = true }
+                                    }
+                                )
+                            } else {
+                                EmberTopAppBar(
+                                    title = topBarTitle,
+                                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                                    onUrgeSupportClick = {
+                                        navController.navigate("urge_support") { launchSingleTop = true }
+                                    },
+                                    onSettingsClick = {
+                                        navController.navigate("settings") { launchSingleTop = true }
+                                    }
+                                )
+                            }
                         }
-                    )
-                }
-            },
-            bottomBar = {
-                if (!isImmersiveUrgeRoute && isPrimaryTab) {
-                    EmberBottomBar(
-                        currentRoute = currentRoute,
-                        onSelectTab = { navigateTopTab(it) }
-                    )
-                }
-            }
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = EmberTab.TODAY.route,
-                modifier = Modifier.padding(innerPadding)
-            ) {
-                composable(EmberTab.TODAY.route) {
-                    TodayScreen(
-                        data = data,
-                        nowMs = nowMs,
-                        onStartStreak = { viewModel.startStreak() },
-                        onRequestResetStreak = { requestResetFlow() },
-                        onOpenUrgeSupport = {
-                            navController.navigate("urge_support") { launchSingleTop = true }
-                        },
-                        onToggleHabit = { habitType, currentDay ->
-                            viewModel.toggleHabit(
-                                dateKey = EmberViewModel.todayDateKey(nowMs),
-                                habitType = habitType,
-                                currentDay = currentDay,
-                                unlockedIds = data.profile.unlockedAchievementIds
+                    },
+                    bottomBar = {
+                        if (!isImmersiveUrgeRoute && isPrimaryTab && !isTodayRoute) {
+                            EmberBottomBar(
+                                currentRoute = currentRoute,
+                                onSelectTab = { navigateTopTab(it) }
                             )
-                        },
-                        onOpenJournal = { navigateTopTab(EmberTab.JOURNAL) },
-                        onOpenProtect = { navigateTopTab(EmberTab.PROTECT) },
-                        commitmentSnapshot = commitmentSnapshot,
-                        onOpenCommitmentStatus = {
-                            navController.navigate("commitment_status") { launchSingleTop = true }
-                        },
-                        onOpenCommitmentCompletion = {
-                            navController.navigate("commitment_completion") { launchSingleTop = true }
-                        },
-                        onRestorePermission = { type -> openPermissionRestore(type) }
-                    )
-                }
+                        }
+                    }
+                ) { innerPadding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = EmberTab.TODAY.route,
+                        modifier = if (isTodayRoute) {
+                            Modifier.padding(top = innerPadding.calculateTopPadding())
+                        } else {
+                            Modifier.padding(innerPadding)
+                        }
+                    ) {
+                        composable(EmberTab.TODAY.route) {
+                            TodayScreen(
+                                data = data,
+                                nowMs = nowMs,
+                                onStartStreak = { viewModel.startStreak() },
+                                onRequestResetStreak = { requestResetFlow() },
+                                onOpenUrgeSupport = {
+                                    navController.navigate("urge_support") { launchSingleTop = true }
+                                },
+                                onToggleHabit = { habitType, currentDay ->
+                                    viewModel.toggleHabit(
+                                        dateKey = EmberViewModel.todayDateKey(nowMs),
+                                        habitType = habitType,
+                                        currentDay = currentDay,
+                                        unlockedIds = data.profile.unlockedAchievementIds
+                                    )
+                                },
+                                onOpenJournal = { navigateTopTab(EmberTab.JOURNAL) },
+                                onOpenProtect = { navigateTopTab(EmberTab.PROTECT) },
+                                commitmentSnapshot = commitmentSnapshot,
+                                onOpenCommitmentStatus = {
+                                    navController.navigate("commitment_status") { launchSingleTop = true }
+                                },
+                                onOpenCommitmentCompletion = {
+                                    navController.navigate("commitment_completion") { launchSingleTop = true }
+                                },
+                                onRestorePermission = { type -> openPermissionRestore(type) },
+                                scrollState = todayScrollState,
+                                topContentPadding = 6.dp,
+                                bottomContentPadding = 104.dp + navBarBottomPadding,
+                                drawStandaloneBackground = false
+                            )
+                        }
 
                 composable(EmberTab.JOURNEY.route) {
                     JourneyScreen(
@@ -1214,7 +1313,25 @@ private fun MainEmberNavigator(
                         onBack = { navController.popBackStack() }
                     )
                 }
+                    }
+                }
+
+                if (!isImmersiveUrgeRoute && isPrimaryTab && isTodayRoute) {
+                    WillguardFloatingBottomBar(
+                        currentRoute = currentRoute,
+                        onSelectTab = { navigateTopTab(it) },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
             }
+        }
+
+        if (isTodayRoute) {
+            TodayAtmosphereBackground(modifier = Modifier.fillMaxSize()) {
+                scaffoldContent()
+            }
+        } else {
+            scaffoldContent()
         }
     }
 

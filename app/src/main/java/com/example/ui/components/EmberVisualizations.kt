@@ -43,10 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,21 +56,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.HabitDay
 import com.example.data.model.HabitType
 import com.example.ui.theme.HarborRadii
 import com.example.ui.theme.HarborSteelTheme
 import com.example.ui.theme.LocalReducedMotion
+import com.example.ui.theme.WillguardHomeTokens
 import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.StreakBreakdown
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun StreakHeroRing(
     streak: StreakBreakdown,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    homeWatchFace: Boolean = false
 ) {
     val c = HarborSteelTheme.colors
     val reducedMotion = LocalReducedMotion.current
@@ -77,13 +84,13 @@ fun StreakHeroRing(
         animationSpec = tween(durationMillis = if (reducedMotion) 0 else 450),
         label = "streakRingProgress"
     )
-    val frameColor = c.separator
-    val trackColor = c.surface2
-    val progressColor = c.accentGraphic
+    val frameColor = if (homeWatchFace) WillguardHomeTokens.GlassBorderCool else c.separator
+    val trackColor = if (homeWatchFace) WillguardHomeTokens.HomeBorder else c.surface2
+    val progressColor = if (homeWatchFace) WillguardHomeTokens.BlueGlow else c.accentGraphic
 
     Box(
         modifier = modifier
-            .size(208.dp)
+            .size(if (homeWatchFace) 226.dp else 208.dp)
             .semantics {
                 contentDescription = if (streak.isActive) {
                     "Current streak ${streak.days} days ${streak.hours} hours ${streak.minutes} minutes"
@@ -94,65 +101,208 @@ fun StreakHeroRing(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val strokePx = 10.dp.toPx()
-            val inset = strokePx / 2f + 6.dp.toPx()
-            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-            val topLeft = Offset(inset, inset)
+            val center = Offset(size.width / 2f, size.height / 2f)
 
-            // Subtle hairline outer frame
-            drawArc(
-                color = frameColor,
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
-                size = Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
-                style = Stroke(width = 1.dp.toPx())
-            )
+            if (homeWatchFace) {
+                val outerRadius = size.minDimension / 2f - 4.dp.toPx()
+                val dialInset = 18.dp.toPx()
+                val arcSize = Size(size.width - dialInset * 2f, size.height - dialInset * 2f)
+                val topLeft = Offset(dialInset, dialInset)
+                val trackRadius = arcSize.width / 2f
 
-            // Track ring
-            drawArc(
-                color = trackColor,
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-            )
+                // Soft atmospheric inner halo behind the dial
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0x2E0671B5),
+                            0.6f to Color(0x120B356E),
+                            1.0f to Color.Transparent
+                        ),
+                        center = center,
+                        radius = trackRadius * 1.08f
+                    ),
+                    radius = trackRadius * 1.08f,
+                    center = center
+                )
 
-            // Flat Steel Blue progress arc (no gradient)
-            if (animatedProgress > 0f) {
+                // Precision external tick marks (60 ticks, subtle quarter & 5-tick emphasis)
+                for (i in 0 until 60) {
+                    val angleRad = Math.toRadians((i * 6.0) - 90.0)
+                    val isQuarter = i % 15 == 0
+                    val isMajor = i % 5 == 0
+                    val tickLen = when {
+                        isQuarter -> 6.dp.toPx()
+                        isMajor -> 4.dp.toPx()
+                        else -> 2.5.dp.toPx()
+                    }
+                    val tickStart = outerRadius - tickLen
+                    val tickColor = when {
+                        isQuarter -> Color(0x8A9EC9F7)
+                        isMajor -> Color(0x4D84A8D8)
+                        else -> Color(0x2984A8D8)
+                    }
+                    val cosA = cos(angleRad).toFloat()
+                    val sinA = sin(angleRad).toFloat()
+                    drawLine(
+                        color = tickColor,
+                        start = Offset(center.x + cosA * tickStart, center.y + sinA * tickStart),
+                        end = Offset(center.x + cosA * outerRadius, center.y + sinA * outerRadius),
+                        strokeWidth = if (isQuarter) 1.5.dp.toPx() else 1.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+
+                // Subtle inactive dial rim
                 drawArc(
-                    color = progressColor,
+                    color = trackColor.copy(alpha = 0.72f),
                     startAngle = -90f,
-                    sweepAngle = 360f * animatedProgress,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                )
+
+                // Crisp inner hairline circle for instrument feel
+                val innerInset = 24.dp.toPx()
+                drawArc(
+                    color = Color(0x2484A8D8),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(innerInset, innerInset),
+                    size = Size(size.width - innerInset * 2f, size.height - innerInset * 2f),
+                    style = Stroke(width = 0.75.dp.toPx())
+                )
+
+                // Luminous progress arc (rotated so gradient begins at 12 o'clock)
+                if (animatedProgress > 0f) {
+                    val sweep = 360f * animatedProgress
+                    rotate(degrees = -90f, pivot = center) {
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                colorStops = arrayOf(
+                                    0.0f to WillguardHomeTokens.BlueGlow,
+                                    (animatedProgress * 0.65f).coerceIn(0.05f, 0.90f) to WillguardHomeTokens.BlueBright,
+                                    animatedProgress.coerceIn(0.06f, 0.99f) to WillguardHomeTokens.Cyan,
+                                    1.0f to WillguardHomeTokens.BlueGlow
+                                ),
+                                center = center
+                            ),
+                            startAngle = 0f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+
+                // Small luminous position marker dot at 12 o'clock (idle) or arc tip (active)
+                val markerAngleDeg = -90.0 + (360.0 * animatedProgress)
+                val markerRad = Math.toRadians(markerAngleDeg)
+                val markerCenter = Offset(
+                    x = center.x + (cos(markerRad) * trackRadius).toFloat(),
+                    y = center.y + (sin(markerRad) * trackRadius).toFloat()
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0xCC029FD4),
+                            0.45f to Color(0x590671B5),
+                            1.0f to Color.Transparent
+                        ),
+                        center = markerCenter,
+                        radius = 16.dp.toPx()
+                    ),
+                    radius = 16.dp.toPx(),
+                    center = markerCenter
+                )
+                drawCircle(
+                    color = WillguardHomeTokens.Cyan,
+                    radius = 6.dp.toPx(),
+                    center = markerCenter
+                )
+                drawCircle(
+                    color = Color(0xFFEAF6FF),
+                    radius = 3.2.dp.toPx(),
+                    center = markerCenter
+                )
+            } else {
+                val strokePx = 10.dp.toPx()
+                val inset = strokePx / 2f + 6.dp.toPx()
+                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                val topLeft = Offset(inset, inset)
+
+                // Subtle hairline outer frame
+                drawArc(
+                    color = frameColor,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
+                    size = Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+
+                // Track ring
+                drawArc(
+                    color = trackColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                 )
+
+                // Flat Steel Blue progress arc (no gradient)
+                if (animatedProgress > 0f) {
+                    drawArc(
+                        color = progressColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * animatedProgress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+                }
             }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (streak.isActive) "CURRENT STREAK" else "READY TO BEGIN",
-                style = MaterialTheme.typography.labelSmall,
-                color = c.label2
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = if (homeWatchFace) 11.sp else 12.sp,
+                    letterSpacing = if (homeWatchFace) 1.0.sp else 0.2.sp
+                ),
+                color = if (homeWatchFace) WillguardHomeTokens.TextSecondary else c.label2
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(if (homeWatchFace) 2.dp else 4.dp))
             Text(
                 text = "${streak.days}",
-                style = MaterialTheme.typography.displayLarge.tabular(),
-                color = c.label
+                style = if (homeWatchFace) {
+                    MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 54.sp,
+                        lineHeight = 58.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ).tabular()
+                } else {
+                    MaterialTheme.typography.displayLarge.tabular()
+                },
+                color = if (homeWatchFace) WillguardHomeTokens.TextPrimary else c.label
             )
             Text(
                 text = if (streak.days == 1L) "DAY" else "DAYS",
-                style = MaterialTheme.typography.labelMedium,
-                color = c.accentText
+                style = MaterialTheme.typography.labelMedium.copy(
+                    letterSpacing = if (homeWatchFace) 1.1.sp else 0.2.sp
+                ),
+                color = if (homeWatchFace) WillguardHomeTokens.Cyan else c.accentText
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(if (homeWatchFace) 8.dp else 8.dp))
             Text(
                 text = String.format(
                     Locale.US,
@@ -161,8 +311,10 @@ fun StreakHeroRing(
                     streak.minutes,
                     streak.seconds
                 ),
-                style = MaterialTheme.typography.bodyMedium.tabular(),
-                color = c.label2
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = if (homeWatchFace) 14.5.sp else 14.sp
+                ).tabular(),
+                color = if (homeWatchFace) WillguardHomeTokens.TextPrimary.copy(alpha = 0.90f) else c.label2
             )
         }
     }
@@ -174,7 +326,8 @@ fun WeeklyActivityStrip(
     habitMap: Map<String, HabitDay>,
     streakStartedAtMs: Long,
     nowMs: Long,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    useHomeGlass: Boolean = false
 ) {
     val c = HarborSteelTheme.colors
     val fmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
@@ -193,17 +346,35 @@ fun WeeklyActivityStrip(
             val isTrackedDay = startKey.isNotEmpty() && dateKey >= startKey && dateKey <= todayKey
             val isToday = dateKey == todayKey
 
-            val indicatorColor = when {
-                habitsDoneCount >= 3 -> c.accent
-                habitsDoneCount > 0 -> c.accentSoft
-                isTrackedDay -> c.surface2
-                else -> c.surface
+            val indicatorColor = if (useHomeGlass) {
+                when {
+                    habitsDoneCount >= 3 -> WillguardHomeTokens.BlueBright
+                    habitsDoneCount > 0 -> Color(0x52029FD4)
+                    isTrackedDay -> Color(0x33114F91)
+                    else -> Color(0x4D0C1320)
+                }
+            } else {
+                when {
+                    habitsDoneCount >= 3 -> c.accent
+                    habitsDoneCount > 0 -> c.accentSoft
+                    isTrackedDay -> c.surface2
+                    else -> c.surface
+                }
             }
-            val borderColor = when {
-                isToday -> c.accentGraphic
-                habitsDoneCount >= 3 -> c.accent
-                habitsDoneCount > 0 -> c.accentGraphic
-                else -> c.separator
+            val borderColor = if (useHomeGlass) {
+                when {
+                    isToday -> WillguardHomeTokens.Cyan
+                    habitsDoneCount >= 3 -> WillguardHomeTokens.BlueGlow
+                    habitsDoneCount > 0 -> Color(0x8A538ED3)
+                    else -> WillguardHomeTokens.HomeBorder
+                }
+            } else {
+                when {
+                    isToday -> c.accentGraphic
+                    habitsDoneCount >= 3 -> c.accent
+                    habitsDoneCount > 0 -> c.accentGraphic
+                    else -> c.separator
+                }
             }
 
             Column(
@@ -213,36 +384,63 @@ fun WeeklyActivityStrip(
                 Text(
                     text = dayLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isToday) c.accentText else c.label3,
+                    color = if (useHomeGlass) {
+                        if (isToday) WillguardHomeTokens.IceBlue else WillguardHomeTokens.TextSecondary
+                    } else {
+                        if (isToday) c.accentText else c.label3
+                    },
                     fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(indicatorColor)
-                        .border(
-                            width = if (isToday) 1.5.dp else 1.dp,
-                            color = borderColor,
-                            shape = CircleShape
-                        ),
+                    modifier = Modifier.size(38.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (habitsDoneCount > 0) {
-                        Text(
-                            text = "$habitsDoneCount",
-                            style = MaterialTheme.typography.labelSmall.tabular(),
-                            color = if (habitsDoneCount >= 3) c.accentOn else c.accentText,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    } else if (isTrackedDay) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(c.accentGraphic)
-                        )
+                    if (useHomeGlass && isToday) {
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.55f to Color(0x40029FD4),
+                                        1.0f to Color.Transparent
+                                    )
+                                )
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(indicatorColor)
+                            .border(
+                                width = if (isToday) 1.8.dp else 1.dp,
+                                color = borderColor,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (habitsDoneCount > 0) {
+                            Text(
+                                text = "$habitsDoneCount",
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = if (useHomeGlass) {
+                                    WillguardHomeTokens.TextPrimary
+                                } else {
+                                    if (habitsDoneCount >= 3) c.accentOn else c.accentText
+                                },
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        } else if (isTrackedDay) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (useHomeGlass) WillguardHomeTokens.Cyan else c.accentGraphic
+                                    )
+                            )
+                        }
                     }
                 }
             }
