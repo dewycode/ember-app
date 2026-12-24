@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 298.64 184.00" width="298.64" height="184.00" role="img" aria-label="WILLGUARD geometric construction">
+  <rect width="298.64" height="184.00" fill="#FFFFFF"/>
+  <!-- Construction grid -->
+  <g id="construction-grid" stroke="#9BA3AD" stroke-width="0.6" stroke-dasharray="3,3">
+    <line x1="37.00" y1="42.00" x2="261.64" y2="42.00"/>
+    <line x1="37.00" y1="142.00" x2="261.64" y2="142.00"/>
+    <line x1="65.00" y1="24.00" x2="65.00" y2="160.00"/>
+    <line x1="233.64" y1="24.00" x2="233.64" y2="160.00"/>
+    <line x1="149.32" y1="20.00" x2="149.32" y2="164.00" stroke="#2B3E50" stroke-dasharray="5,3"/>
+  </g>
+  <!-- Filled mark -->
+  <g id="mark" opacity="0.16">
+    <polygon points="65.00,42.00 120.00,142.00 159.62,69.96 176.38,106.69 184.19,92.49 161.15,42.00 160.16,42.00 120.00,115.02 79.84,42.00" fill="#141619"/>
+    <polygon points="218.81,42.00 178.64,115.02 161.25,83.40 137.05,112.67 143.79,124.93 159.08,106.43 178.64,142.00 233.64,42.00" fill="#141619"/>
+  </g>
+  <g id="mark-outline" fill="none" stroke="#141619" stroke-width="1.2">
+    <polygon points="65.00,42.00 120.00,142.00 159.62,69.96 176.38,106.69 184.19,92.49 161.15,42.00 160.16,42.00 120.00,115.02 79.84,42.00"/>
+    <polygon points="218.81,42.00 178.64,115.02 161.25,83.40 137.05,112.67 143.79,124.93 159.08,106.43 178.64,142.00 233.64,42.00"/>
+  </g>
+  <g id="dimensions" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="6.5" fill="#2B3E50">
+    <text x="243.64" y="94.00">H = 100 u</text>
+    <text x="149.32" y="17.00" text-anchor="middle">W = 168.6 u</text>
+    <text x="149.32" y="170.00" text-anchor="middle">T = 13.0 u   |   G = 6.0 u   |   θ = 61.19°</text>
+  </g>
+</svg>

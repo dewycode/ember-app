@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="WILLGUARD app icon">
+  <rect width="1024" height="1024" fill="#FFFFFF"/>
+  <g id="willguard-symbol">
+    <polygon id="ribbon-1" points="204.80,329.84 405.18,694.16 549.53,431.70 610.58,565.51 639.03,513.78 555.11,329.84 551.50,329.84 405.18,595.88 258.85,329.84" fill="#141619"/>
+    <polygon id="ribbon-2" points="765.15,329.84 618.82,595.88 555.45,480.66 467.31,587.32 491.86,631.95 547.55,564.57 618.82,694.16 819.20,329.84" fill="#141619"/>
+  </g>
+</svg>
