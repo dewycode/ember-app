@@ -423,7 +423,7 @@ class AccountabilityRepository(
             config.telegramDisclosureAcceptedAtMs <= 0L ->
                 ProtectionStatusState.PERMISSION_REQUIRED to "Accept the Accessibility disclosure before enabling Telegram Search Blocking."
             accessibilityState != ProtectionStatusState.ACTIVE ->
-                ProtectionStatusState.PERMISSION_REQUIRED to "Enable EMBER Accessibility Service in Android Settings so Telegram Search can be detected."
+                ProtectionStatusState.PERMISSION_REQUIRED to "Enable WILLGUARD Accessibility Service in Android Settings so Telegram Search can be detected."
             else ->
                 ProtectionStatusState.USER_CONFIGURED to "Monitoring supported Telegram search screens (best-effort; Telegram updates may change UI signals)."
         }

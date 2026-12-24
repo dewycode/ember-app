@@ -57,12 +57,15 @@ import androidx.credentials.CredentialManager
 import com.example.data.firebase.FirebaseRuntimeConfig
 import com.example.data.firebase.GoogleSignInButton
 import com.example.data.firebase.attemptAutoSignIn
-import com.example.ui.components.EmberBrandMark
 import com.example.ui.components.EmberCard
 import com.example.ui.components.EmberPrimaryButton
 import com.example.ui.components.EmberSecondaryButton
+import com.example.ui.components.WillguardLockup
 import com.example.ui.theme.EmberColors
 import com.example.ui.theme.EmberTheme
+import com.example.ui.theme.HarborSteelTheme
+import com.example.ui.theme.TodayAtmosphereBackground
+import com.example.ui.theme.WillguardDesignTokens
 
 @Composable
 fun AuthScreen(
@@ -94,42 +97,47 @@ fun AuthScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(EmberColors.Background)
-            .windowInsetsPadding(WindowInsets.systemBars),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
+    val isDark = HarborSteelTheme.isDark
+    val authBody: @Composable () -> Unit = {
+        Box(
             modifier = Modifier
-                .widthIn(max = 460.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars),
+            contentAlignment = Alignment.Center
         ) {
-            EmberBrandMark(size = 64.dp)
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "EMBER",
-                style = MaterialTheme.typography.labelLarge,
-                color = EmberColors.PrimaryBright
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Calm clarity, one day at a time.",
-                style = MaterialTheme.typography.headlineMedium,
-                color = EmberColors.PrimaryText,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "A private digital-wellness sanctuary for rebuilding focus, tracking steady habits, and navigating urges without noise.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = EmberColors.SecondaryText,
-                textAlign = TextAlign.Center
-            )
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                WillguardLockup(
+                    symbolHeight = 28.dp,
+                    wordmarkSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    darkVariant = !isDark
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = WillguardDesignTokens.BRAND_ESSENCE,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = EmberColors.PrimaryBright
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = WillguardDesignTokens.BRAND_TAGLINE,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = EmberColors.PrimaryText,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "A private digital-wellness sanctuary for rebuilding focus, tracking steady habits, and navigating urges without noise.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = EmberColors.SecondaryText,
+                    textAlign = TextAlign.Center
+                )
 
             Spacer(modifier = Modifier.height(28.dp))
 
@@ -232,6 +240,21 @@ fun AuthScreen(
             }
         }
     }
+    }
+
+    if (isDark) {
+        TodayAtmosphereBackground(modifier = modifier.fillMaxSize()) {
+            authBody()
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(EmberColors.Background)
+        ) {
+            authBody()
+        }
+    }
 }
 
 @Composable
@@ -306,15 +329,11 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    EmberBrandMark(size = 28.dp)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "EMBER",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EmberColors.PrimaryText
-                    )
-                }
+                WillguardLockup(
+                    symbolHeight = 18.dp,
+                    wordmarkSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    darkVariant = !HarborSteelTheme.isDark
+                )
                 TextButton(
                     onClick = { onComplete(false, nameInput.trim()) },
                     enabled = !isSaving,
@@ -353,7 +372,7 @@ fun OnboardingScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "EMBER replaces harsh alarms and shame-driven streaks with calm daily structure, private reflection, and rapid attention-reset tools.",
+                            text = "WILLGUARD replaces harsh alarms and shame-driven streaks with calm daily structure, private reflection, and rapid attention-reset tools.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = EmberColors.SecondaryText
                         )
@@ -368,7 +387,7 @@ fun OnboardingScreen(
                     }
                     1 -> {
                         Text(
-                            text = "How should EMBER greet you?",
+                            text = "How should WILLGUARD greet you?",
                             style = MaterialTheme.typography.displayMedium,
                             color = EmberColors.PrimaryText
                         )
@@ -439,7 +458,7 @@ fun OnboardingScreen(
                     )
                 } else {
                     EmberPrimaryButton(
-                        text = if (isSaving) "Preparing..." else "Start Streak & Enter EMBER",
+                        text = if (isSaving) "Preparing..." else "Start Streak & Enter WILLGUARD",
                         enabled = !isSaving,
                         onClick = { onComplete(true, nameInput.trim()) },
                         modifier = Modifier

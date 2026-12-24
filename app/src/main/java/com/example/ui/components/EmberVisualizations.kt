@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -104,102 +103,66 @@ fun StreakHeroRing(
             val center = Offset(size.width / 2f, size.height / 2f)
 
             if (homeWatchFace) {
-                val outerRadius = size.minDimension / 2f - 4.dp.toPx()
-                val dialInset = 18.dp.toPx()
-                val arcSize = Size(size.width - dialInset * 2f, size.height - dialInset * 2f)
-                val topLeft = Offset(dialInset, dialInset)
-                val trackRadius = arcSize.width / 2f
+                val trackStrokePx = 3.5.dp.toPx()
+                val progressStrokePx = 4.dp.toPx()
+                val trackRadius = size.minDimension / 2f - 18.dp.toPx()
+                val arcSize = Size(trackRadius * 2f, trackRadius * 2f)
+                val topLeft = Offset(center.x - trackRadius, center.y - trackRadius)
 
-                // Soft atmospheric inner halo behind the dial
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0x2E0671B5),
-                            0.6f to Color(0x120B356E),
-                            1.0f to Color.Transparent
-                        ),
-                        center = center,
-                        radius = trackRadius * 1.08f
-                    ),
-                    radius = trackRadius * 1.08f,
-                    center = center
-                )
-
-                // Precision external tick marks (60 ticks, subtle quarter & 5-tick emphasis)
+                // Exactly 60 mathematically uniform radial tick marks
+                val tickOuterRadius = size.minDimension / 2f - 4.dp.toPx()
+                val tickInnerRadius = tickOuterRadius - 5.dp.toPx()
+                val tickStrokePx = 1.2.dp.toPx()
+                val tickColor = Color(0x6684A8D8)
                 for (i in 0 until 60) {
                     val angleRad = Math.toRadians((i * 6.0) - 90.0)
-                    val isQuarter = i % 15 == 0
-                    val isMajor = i % 5 == 0
-                    val tickLen = when {
-                        isQuarter -> 6.dp.toPx()
-                        isMajor -> 4.dp.toPx()
-                        else -> 2.5.dp.toPx()
-                    }
-                    val tickStart = outerRadius - tickLen
-                    val tickColor = when {
-                        isQuarter -> Color(0x8A9EC9F7)
-                        isMajor -> Color(0x4D84A8D8)
-                        else -> Color(0x2984A8D8)
-                    }
                     val cosA = cos(angleRad).toFloat()
                     val sinA = sin(angleRad).toFloat()
                     drawLine(
                         color = tickColor,
-                        start = Offset(center.x + cosA * tickStart, center.y + sinA * tickStart),
-                        end = Offset(center.x + cosA * outerRadius, center.y + sinA * outerRadius),
-                        strokeWidth = if (isQuarter) 1.5.dp.toPx() else 1.dp.toPx(),
+                        start = Offset(
+                            center.x + cosA * tickInnerRadius,
+                            center.y + sinA * tickInnerRadius
+                        ),
+                        end = Offset(
+                            center.x + cosA * tickOuterRadius,
+                            center.y + sinA * tickOuterRadius
+                        ),
+                        strokeWidth = tickStrokePx,
                         cap = StrokeCap.Round
                     )
                 }
 
-                // Subtle inactive dial rim
-                drawArc(
-                    color = trackColor.copy(alpha = 0.72f),
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                // Single clean inactive circular track
+                drawCircle(
+                    color = Color(0xFF2A3953),
+                    radius = trackRadius,
+                    center = center,
+                    style = Stroke(width = trackStrokePx)
                 )
 
-                // Crisp inner hairline circle for instrument feel
-                val innerInset = 24.dp.toPx()
-                drawArc(
-                    color = Color(0x2484A8D8),
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(innerInset, innerInset),
-                    size = Size(size.width - innerInset * 2f, size.height - innerInset * 2f),
-                    style = Stroke(width = 0.75.dp.toPx())
-                )
-
-                // Luminous progress arc (rotated so gradient begins at 12 o'clock)
+                // Clean progress arc (drawn strictly when active progress > 0)
                 if (animatedProgress > 0f) {
-                    val sweep = 360f * animatedProgress
-                    rotate(degrees = -90f, pivot = center) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                colorStops = arrayOf(
-                                    0.0f to WillguardHomeTokens.BlueGlow,
-                                    (animatedProgress * 0.65f).coerceIn(0.05f, 0.90f) to WillguardHomeTokens.BlueBright,
-                                    animatedProgress.coerceIn(0.06f, 0.99f) to WillguardHomeTokens.Cyan,
-                                    1.0f to WillguardHomeTokens.BlueGlow
-                                ),
-                                center = center
+                    val sweep = (360f * animatedProgress).coerceIn(0f, 360f)
+                    drawArc(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                WillguardHomeTokens.BlueGlow,
+                                WillguardHomeTokens.Cyan
                             ),
-                            startAngle = 0f,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
+                            start = Offset(center.x, center.y - trackRadius),
+                            end = Offset(center.x, center.y + trackRadius)
+                        ),
+                        startAngle = -90f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = progressStrokePx, cap = StrokeCap.Round)
+                    )
                 }
 
-                // Small luminous position marker dot at 12 o'clock (idle) or arc tip (active)
+                // Restrained glowing position dot centered exactly on the progress angle
                 val markerAngleDeg = -90.0 + (360.0 * animatedProgress)
                 val markerRad = Math.toRadians(markerAngleDeg)
                 val markerCenter = Offset(
@@ -209,24 +172,24 @@ fun StreakHeroRing(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colorStops = arrayOf(
-                            0.0f to Color(0xCC029FD4),
-                            0.45f to Color(0x590671B5),
+                            0.0f to Color(0x88029FD4),
+                            0.5f to Color(0x330671B5),
                             1.0f to Color.Transparent
                         ),
                         center = markerCenter,
-                        radius = 16.dp.toPx()
+                        radius = 13.dp.toPx()
                     ),
-                    radius = 16.dp.toPx(),
+                    radius = 13.dp.toPx(),
                     center = markerCenter
                 )
                 drawCircle(
                     color = WillguardHomeTokens.Cyan,
-                    radius = 6.dp.toPx(),
+                    radius = 5.dp.toPx(),
                     center = markerCenter
                 )
                 drawCircle(
-                    color = Color(0xFFEAF6FF),
-                    radius = 3.2.dp.toPx(),
+                    color = WillguardHomeTokens.TextPrimary,
+                    radius = 2.6.dp.toPx(),
                     center = markerCenter
                 )
             } else {

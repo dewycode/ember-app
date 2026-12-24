@@ -54,8 +54,8 @@ enum class ProtectionPermissionType(
         displayName = "Accessibility Service",
         shortLabel = "Accessibility",
         affectedFeatures = "Live service connection checks and immediate disable-state detection",
-        purposeDescription = "Checks only whether EMBER's own commitment service remains enabled and connected. EMBER does not read screen content, capture text, or block system settings.",
-        limitationNote = "Android and device manufacturers may disable or stop Accessibility services under battery optimization or memory pressure. EMBER cannot guarantee uninterrupted operation.",
+        purposeDescription = "Checks only whether WILLGUARD's own commitment service remains enabled and connected. WILLGUARD does not read screen content, capture text, or block system settings.",
+        limitationNote = "Android and device manufacturers may disable or stop Accessibility services under battery optimization or memory pressure. WILLGUARD cannot guarantee uninterrupted operation.",
         settingsActionHint = "Open Accessibility Settings",
         requiresProminentDisclosure = true
     ),
@@ -63,8 +63,8 @@ enum class ProtectionPermissionType(
         displayName = "Usage Access",
         shortLabel = "Usage Access",
         affectedFeatures = "Voluntary protection readiness checks for app-usage monitoring",
-        purposeDescription = "Verifies whether Android Usage Access (PACKAGE_USAGE_STATS) is granted so EMBER can report accurate readiness status.",
-        limitationNote = "You can revoke Usage Access anytime in Android Settings; EMBER detects the revocation and notifies you rather than blocking changes.",
+        purposeDescription = "Verifies whether Android Usage Access (PACKAGE_USAGE_STATS) is granted so WILLGUARD can report accurate readiness status.",
+        limitationNote = "You can revoke Usage Access anytime in Android Settings; WILLGUARD detects the revocation and notifies you rather than blocking changes.",
         settingsActionHint = "Open Usage Access Settings"
     ),
     DEVICE_ADMIN(
@@ -72,7 +72,7 @@ enum class ProtectionPermissionType(
         shortLabel = "Device Admin",
         affectedFeatures = "Voluntary deactivation warning step and accountability status check",
         purposeDescription = "Uses standard, non-destructive Android Device Admin with zero wipe, lock, or password-reset privileges.",
-        limitationNote = "Ordinary Device Admin is NOT device-owner or profile-owner control. It adds a deactivation step before removal, but does NOT make EMBER impossible to uninstall.",
+        limitationNote = "Ordinary Device Admin is NOT device-owner or profile-owner control. It adds a deactivation step before removal, but does NOT make WILLGUARD impossible to uninstall.",
         settingsActionHint = "Open Device Admin Settings"
     ),
     NOTIFICATIONS(
@@ -80,7 +80,7 @@ enum class ProtectionPermissionType(
         shortLabel = "Notifications",
         affectedFeatures = "Local interruption alerts when a monitored permission is turned off",
         purposeDescription = "Sends local, rate-limited alerts on this device when a monitored commitment permission becomes unavailable.",
-        limitationNote = "If system notifications or EMBER's alert channel are disabled, interruption alerts cannot be delivered and will appear only inside the app.",
+        limitationNote = "If system notifications or WILLGUARD's alert channel are disabled, interruption alerts cannot be delivered and will appear only inside the app.",
         settingsActionHint = "Open Notification Settings"
     );
 

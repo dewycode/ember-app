@@ -383,7 +383,7 @@ fun AccountabilityEnableWarningDialog(
                     color = EmberColors.SecondaryText
                 )
                 Text(
-                    text = "EMBER cannot make itself impossible to uninstall on standard Android devices. If you ever get stuck in Friend Mode, a 24-hour Emergency Recovery option prevents permanent lockout.",
+                    text = "WILLGUARD cannot make itself impossible to uninstall on standard Android devices. If you ever get stuck in Friend Mode, a 24-hour Emergency Recovery option prevents permanent lockout.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.WarnText
                 )
@@ -416,17 +416,17 @@ fun TelegramSearchDisclosureDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "To restrict Telegram Search while leaving chats, calls, and channels usable, EMBER's Accessibility Service checks only structural metadata in supported Telegram apps (window class, focused search input ID, and search hint labels).",
+                    text = "To restrict Telegram Search while leaving chats, calls, and channels usable, WILLGUARD's Accessibility Service checks only structural metadata in supported Telegram apps (window class, focused search input ID, and search hint labels).",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.PrimaryText
                 )
                 Text(
-                    text = "EMBER NEVER reads chat message contents, contacts, screenshots, or search queries, and stores nothing remotely.",
+                    text = "WILLGUARD NEVER reads chat message contents, contacts, screenshots, or search queries, and stores nothing remotely.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SuccessTeal
                 )
                 Text(
-                    text = "You can turn this off anytime in EMBER or in Android Accessibility Settings. Telegram UI updates may affect detection reliability.",
+                    text = "You can turn this off anytime in WILLGUARD or in Android Accessibility Settings. Telegram UI updates may affect detection reliability.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SecondaryText
                 )
@@ -468,7 +468,7 @@ fun TelegramSearchInfoDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Uses EMBER's existing Accessibility Service to detect Telegram's search screen using multiple structural signals and multi-language search labels while explicitly excluding normal chats, calls, and profile screens.",
+                    text = "Uses WILLGUARD's existing Accessibility Service to detect Telegram's search screen using multiple structural signals and multi-language search labels while explicitly excluding normal chats, calls, and profile screens.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.PrimaryText
                 )

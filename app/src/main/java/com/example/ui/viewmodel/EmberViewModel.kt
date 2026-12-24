@@ -119,8 +119,8 @@ class EmberViewModel(
         }
         .catch { error ->
             if (error is CancellationException) throw error
-            Log.w(TAG, "Error observing local EMBER state", error)
-            emit(UiState.Error(error.message ?: "Unable to load local EMBER data."))
+            Log.w(TAG, "Error observing local WILLGUARD state", error)
+            emit(UiState.Error(error.message ?: "Unable to load local WILLGUARD data."))
         }
         .stateIn(
             scope = viewModelScope,

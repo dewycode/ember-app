@@ -140,7 +140,7 @@ class FirestoreAccountabilityGateway(
             val codeHash = InviteCodeCodec.sha256Hex(formattedCode)
             val safeTtlHours = ttlHours.coerceIn(1, 168)
             val expiresAtMs = clockMs() + safeTtlHours * 3_600_000L
-            val safeName = ownerDisplayName.trim().ifBlank { "EMBER Member" }.take(80)
+            val safeName = ownerDisplayName.trim().ifBlank { "WILLGUARD Member" }.take(80)
 
             val payload = hashMapOf<String, Any>(
                 "ownerUid" to uid,
@@ -241,7 +241,7 @@ class FirestoreAccountabilityGateway(
             val requestId = "req_${UUID.randomUUID().toString().replace("-", "").take(24)}"
             val safeTtlHours = ttlHours.coerceIn(1, 168)
             val expiresAtMs = clockMs() + safeTtlHours * 3_600_000L
-            val safeOwnerName = ownerDisplayName.trim().ifBlank { "EMBER Member" }.take(80)
+            val safeOwnerName = ownerDisplayName.trim().ifBlank { "WILLGUARD Member" }.take(80)
             val safeReason = reason.trim().take(200)
 
             val payload = hashMapOf<String, Any>(

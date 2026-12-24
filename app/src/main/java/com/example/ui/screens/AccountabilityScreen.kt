@@ -93,13 +93,13 @@ fun AccountabilityScreen(
 
     fun copyToken(token: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("EMBER Partner Invite", token))
+        clipboard?.setPrimaryClip(ClipData.newPlainText("WILLGUARD Partner Invite", token))
         onNotify("Invitation token copied to clipboard.")
     }
 
     fun openAccessibility() {
         if (!PrivateDnsIntents.openAccessibilitySettings(context)) {
-            onNotify("Open Android Settings → Accessibility → EMBER Commitment Check.")
+            onNotify("Open Android Settings → Accessibility → WILLGUARD Commitment Check.")
         }
     }
 

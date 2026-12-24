@@ -144,7 +144,7 @@ class EmberResponsiveLayoutTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Current Streak").assertIsDisplayed()
+        composeRule.onNodeWithText("Current Run").assertIsDisplayed()
         composeRule.onNodeWithText("Milestones").performScrollTo().assertIsDisplayed()
     }
 
@@ -158,7 +158,7 @@ class EmberResponsiveLayoutTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Support Sessions").assertIsDisplayed()
+        composeRule.onNodeWithText("Weekly Activity").assertIsDisplayed()
         composeRule.onNodeWithText("Weekly Habit Anchors").performScrollTo().assertIsDisplayed()
     }
 

@@ -354,11 +354,11 @@ fun AccessibilityDisclosureDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "EMBER uses its optional Accessibility Service solely to detect whether EMBER's own commitment service remains enabled and connected during your voluntary commitment.",
+                    text = "WILLGUARD uses its optional Accessibility Service solely to detect whether WILLGUARD's own commitment service remains enabled and connected during your voluntary commitment.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "What EMBER does NOT do:\n• Does not read screen content or window text\n• Does not capture keystrokes or personal messages\n• Does not automate settings or prevent uninstall\n• Does not collect or transmit Accessibility data",
+                    text = "What WILLGUARD does NOT do:\n• Does not read screen content or window text\n• Does not capture keystrokes or personal messages\n• Does not automate settings or prevent uninstall\n• Does not collect or transmit Accessibility data",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.PrimaryText
                 )

@@ -64,7 +64,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import com.example.ui.components.EmberBottomBar
 import com.example.ui.components.EmberErrorState
 import com.example.ui.components.EmberLoadingState
 import com.example.ui.components.EmberNavigationDrawerSheet
@@ -95,6 +94,7 @@ import com.example.ui.theme.EmberColors
 import com.example.ui.theme.EmberTheme
 import com.example.ui.theme.HarborSteelTheme
 import com.example.ui.theme.TodayAtmosphereBackground
+import com.example.ui.theme.WillguardBottomFadeMask
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
 import com.google.firebase.Firebase
@@ -233,9 +233,7 @@ fun EmberAppRoot(
     when {
         persistedSessionMode == null -> {
             EmberTheme {
-                Box(modifier = Modifier.fillMaxSize().background(EmberColors.Background)) {
-                    EmberLoadingState(message = "Opening EMBER...")
-                }
+                com.example.ui.components.WillguardSplashScreen(statusMessage = "Opening WILLGUARD...")
             }
         }
 
@@ -539,7 +537,7 @@ private fun MainEmberNavigator(
             dnsViewModel.startLocalVpnAfterConsent()
         } else {
             scope.launch {
-                snackbarHostState.showSnackbar("VPN permission declined. EMBER Local VPN was not started.")
+                snackbarHostState.showSnackbar("VPN permission declined. WILLGUARD Local VPN was not started.")
             }
         }
         dnsViewModel.refresh()
@@ -690,7 +688,7 @@ private fun MainEmberNavigator(
         currentRoute == "accountability" -> "Accountability"
         currentRoute == "ai_mentor" -> "AI Mentor"
         currentRoute == "community" -> "Community"
-        else -> "EMBER"
+        else -> "WILLGUARD"
     }
 
     fun triggerConnectGoogle() {
@@ -713,7 +711,7 @@ private fun MainEmberNavigator(
         if (LockPolicy.shouldUseDeviceCredentialFirst(data.profile.biometricLockEnabled, canUseDeviceAuth)) {
             DeviceAuthHelper.authenticateWithDeviceCredential(
                 context = context,
-                title = "Verify EMBER Safeguard",
+                title = "Verify WILLGUARD Safeguard",
                 subtitle = "Confirm your device lock before resetting your streak.",
                 onSuccess = { showResetDialog = true },
                 onFallbackToPin = {
@@ -743,6 +741,7 @@ private fun MainEmberNavigator(
     }
 
     val isTodayRoute = currentRoute == EmberTab.TODAY.route || currentRoute == null
+    val usesAtmosphericChrome = isPrimaryTab || currentRoute == null
     val todayScrollState = rememberScrollState()
     val isTodayScrolled by remember { derivedStateOf { todayScrollState.value > 80 } }
 
@@ -751,7 +750,7 @@ private fun MainEmberNavigator(
     SideEffect {
         val activity = view.context as? Activity ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(activity.window, view)
-        val useDarkBarIcons = !isTodayRoute && !isThemeDark
+        val useDarkBarIcons = !usesAtmosphericChrome && !isThemeDark
         controller.isAppearanceLightStatusBars = useDarkBarIcons
         controller.isAppearanceLightNavigationBars = useDarkBarIcons
     }
@@ -782,15 +781,18 @@ private fun MainEmberNavigator(
         }
     ) {
         val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val showPersistentBottomNav = !isImmersiveUrgeRoute && usesAtmosphericChrome
+        val sharedBottomClearance = 104.dp + navBarBottomPadding
+
         val scaffoldContent: @Composable () -> Unit = {
             Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
-                    containerColor = if (isTodayRoute) Color.Transparent else EmberColors.Background,
+                    containerColor = if (usesAtmosphericChrome) Color.Transparent else EmberColors.Background,
                     snackbarHost = {
                         SnackbarHost(
                             hostState = snackbarHostState,
-                            modifier = if (isTodayRoute) {
-                                Modifier.padding(bottom = 86.dp + navBarBottomPadding)
+                            modifier = if (showPersistentBottomNav) {
+                                Modifier.padding(bottom = 96.dp + navBarBottomPadding)
                             } else {
                                 Modifier
                             }
@@ -812,6 +814,7 @@ private fun MainEmberNavigator(
                             } else {
                                 EmberTopAppBar(
                                     title = topBarTitle,
+                                    transparentBackdrop = usesAtmosphericChrome,
                                     onOpenDrawer = { scope.launch { drawerState.open() } },
                                     onUrgeSupportClick = {
                                         navController.navigate("urge_support") { launchSingleTop = true }
@@ -822,20 +825,12 @@ private fun MainEmberNavigator(
                                 )
                             }
                         }
-                    },
-                    bottomBar = {
-                        if (!isImmersiveUrgeRoute && isPrimaryTab && !isTodayRoute) {
-                            EmberBottomBar(
-                                currentRoute = currentRoute,
-                                onSelectTab = { navigateTopTab(it) }
-                            )
-                        }
                     }
                 ) { innerPadding ->
                     NavHost(
                         navController = navController,
                         startDestination = EmberTab.TODAY.route,
-                        modifier = if (isTodayRoute) {
+                        modifier = if (showPersistentBottomNav) {
                             Modifier.padding(top = innerPadding.calculateTopPadding())
                         } else {
                             Modifier.padding(innerPadding)
@@ -870,7 +865,7 @@ private fun MainEmberNavigator(
                                 onRestorePermission = { type -> openPermissionRestore(type) },
                                 scrollState = todayScrollState,
                                 topContentPadding = 6.dp,
-                                bottomContentPadding = 104.dp + navBarBottomPadding,
+                                bottomContentPadding = sharedBottomClearance,
                                 drawStandaloneBackground = false
                             )
                         }
@@ -880,10 +875,20 @@ private fun MainEmberNavigator(
                         data = data,
                         nowMs = nowMs,
                         onSelectAchievement = { selectedAchievement = it },
+                        onToggleHabit = { dateKey, habitType, currentDay ->
+                            viewModel.toggleHabit(
+                                dateKey = dateKey,
+                                habitType = habitType,
+                                currentDay = currentDay,
+                                unlockedIds = data.profile.unlockedAchievementIds
+                            )
+                        },
                         commitmentSnapshot = commitmentSnapshot,
                         onOpenCommitmentStatus = {
                             navController.navigate("commitment_status") { launchSingleTop = true }
-                        }
+                        },
+                        bottomContentPadding = sharedBottomClearance,
+                        drawStandaloneBackground = false
                     )
                 }
 
@@ -931,7 +936,9 @@ private fun MainEmberNavigator(
                         accountabilityDashboard = accountabilityDashboard,
                         onOpenAccountability = {
                             navController.navigate("accountability") { launchSingleTop = true }
-                        }
+                        },
+                        bottomContentPadding = sharedBottomClearance,
+                        drawStandaloneBackground = false
                     )
                 }
 
@@ -1202,12 +1209,19 @@ private fun MainEmberNavigator(
                             )
                         },
                         onToggleTask = { id, completed -> viewModel.toggleTaskCompletion(id, completed) },
-                        onDeleteEntry = { id -> viewModel.deleteJournalEntry(id) }
+                        onDeleteEntry = { id -> viewModel.deleteJournalEntry(id) },
+                        bottomContentPadding = sharedBottomClearance,
+                        drawStandaloneBackground = false
                     )
                 }
 
                 composable(EmberTab.INSIGHTS.route) {
-                    InsightsScreen(data = data, nowMs = nowMs)
+                    InsightsScreen(
+                        data = data,
+                        nowMs = nowMs,
+                        bottomContentPadding = sharedBottomClearance,
+                        drawStandaloneBackground = false
+                    )
                 }
 
                 composable("urge_support") {
@@ -1316,9 +1330,13 @@ private fun MainEmberNavigator(
                     }
                 }
 
-                if (!isImmersiveUrgeRoute && isPrimaryTab && isTodayRoute) {
+                if (showPersistentBottomNav) {
+                    WillguardBottomFadeMask(
+                        height = 104.dp + navBarBottomPadding,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
                     WillguardFloatingBottomBar(
-                        currentRoute = currentRoute,
+                        currentRoute = currentRoute ?: EmberTab.TODAY.route,
                         onSelectTab = { navigateTopTab(it) },
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
@@ -1326,7 +1344,7 @@ private fun MainEmberNavigator(
             }
         }
 
-        if (isTodayRoute) {
+        if (usesAtmosphericChrome) {
             TodayAtmosphereBackground(modifier = Modifier.fillMaxSize()) {
                 scaffoldContent()
             }

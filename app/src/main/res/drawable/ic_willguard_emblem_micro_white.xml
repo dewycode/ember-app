@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="184.07dp"
+    android:height="116dp"
+    android:viewportWidth="184.07"
+    android:viewportHeight="116">
+    <!-- Official WILLGUARD micro-emblem (willguard_emblem_micro_16px_white.svg) for <=24dp contexts -->
+    <path
+        android:name="ribbon_1"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.00,8.00 L63.00,108.00 L103.82,33.79 L119.06,67.04 L126.26,53.95 L105.20,8.00 L104.30,8.00 L63.00,83.10 L21.70,8.00 Z" />
+    <path
+        android:name="ribbon_2"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M162.38,8.00 L121.07,83.10 L105.51,54.81 L83.26,79.31 L89.37,90.43 L103.10,75.32 L121.07,108.00 L176.07,8.00 Z" />
+</vector>

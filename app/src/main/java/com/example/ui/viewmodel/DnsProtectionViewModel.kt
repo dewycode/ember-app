@@ -48,7 +48,7 @@ class DnsProtectionViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             repository.confirmPrivateDnsSetup(confirmed)
             _message.value = if (confirmed) {
-                "Marked as user-confirmed. EMBER cannot verify the active Android resolver."
+                "Marked as user-confirmed. WILLGUARD cannot verify the active Android resolver."
             } else {
                 "Private DNS confirmation cleared."
             }
@@ -173,7 +173,7 @@ class DnsProtectionViewModel(application: Application) : AndroidViewModel(applic
             repository.recordVpnConsentAccepted()
             repository.startLocalVpnService(getApplication())
                 .onFailure { err ->
-                    _message.value = err.localizedMessage ?: "Could not start EMBER Local VPN."
+                    _message.value = err.localizedMessage ?: "Could not start WILLGUARD Local VPN."
                 }
             repository.triggerRefresh()
         }
@@ -182,6 +182,6 @@ class DnsProtectionViewModel(application: Application) : AndroidViewModel(applic
     fun stopLocalVpn() {
         repository.stopLocalVpnService(getApplication())
         repository.triggerRefresh()
-        _message.value = "EMBER Local VPN stopped."
+        _message.value = "WILLGUARD Local VPN stopped."
     }
 }

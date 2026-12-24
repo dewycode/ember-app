@@ -67,8 +67,8 @@ object KeywordShieldNotifier {
 
         val ruleText = matchedRuleLabel?.takeIf { it.isNotBlank() }?.let { " (rule: $it)" }.orEmpty()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle("EMBER Keyword Shield")
+            .setSmallIcon(com.example.R.drawable.ic_stat_willguard)
+            .setContentTitle("WILLGUARD Keyword Shield")
             .setContentText("A pause reminder was triggered in your browser$ruleText. Step back and reset.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)

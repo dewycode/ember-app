@@ -1,15 +1,17 @@
 <resources>
-    <string name="app_name">EMBER</string>
-    <string name="accessibility_service_label">EMBER Commitment Check</string>
-    <string name="accessibility_service_description">Monitors whether EMBER commitment protection remains enabled. If you explicitly opt in, EMBER also inspects only supported browser address-bar URLs/page titles for Keyword Shield reminders and structural search-input metadata for Telegram Search Blocking. EMBER never reads chat messages, contacts, full webpage text, keystrokes, or screenshots, and never blocks Android settings or uninstall controls.</string>
-    <string name="device_admin_label">EMBER Commitment Admin</string>
+    <string name="app_name">WILLGUARD</string>
+    <string name="willguard_tagline">Take control of your choices.</string>
+    <string name="willguard_brand_essence">Quiet strength.</string>
+    <string name="accessibility_service_label">WILLGUARD Commitment Check</string>
+    <string name="accessibility_service_description">Monitors whether WILLGUARD commitment protection remains enabled. If you explicitly opt in, WILLGUARD also inspects only supported browser address-bar URLs/page titles for Keyword Shield reminders and structural search-input metadata for Telegram Search Blocking. WILLGUARD never reads chat messages, contacts, full webpage text, keystrokes, or screenshots, and never blocks Android settings or uninstall controls.</string>
+    <string name="device_admin_label">WILLGUARD Commitment Admin</string>
     <string name="device_admin_description">Voluntary accountability option. Adds a deactivation confirmation step before removal, but does not prevent uninstallation or grant device-owner control.</string>
-    <string name="device_admin_disable_warning">Your EMBER commitment check is active. Deactivating Device Admin will update your Protection Status dashboard and record an interruption.</string>
+    <string name="device_admin_disable_warning">Your WILLGUARD commitment check is active. Deactivating Device Admin will update your Protection Status dashboard and record an interruption.</string>
     <string name="protection_channel_name">Commitment Protection Alerts</string>
-    <string name="protection_channel_description">Local alerts when a monitored EMBER commitment permission becomes unavailable.</string>
-    <string name="dns_vpn_service_label">EMBER Local DNS Shield</string>
-    <string name="dns_vpn_channel_name">EMBER Local DNS Shield</string>
-    <string name="dns_vpn_channel_description">Ongoing status notification while EMBER\'s optional DNS-only local filter is active.</string>
+    <string name="protection_channel_description">Local alerts when a monitored WILLGUARD commitment permission becomes unavailable.</string>
+    <string name="dns_vpn_service_label">WILLGUARD Local DNS Shield</string>
+    <string name="dns_vpn_channel_name">WILLGUARD Local DNS Shield</string>
+    <string name="dns_vpn_channel_description">Ongoing status notification while WILLGUARD\'s optional DNS-only local filter is active.</string>
     <string name="keyword_channel_name">Keyword Shield Reminders</string>
     <string name="keyword_channel_description">Rate-limited local pause reminders triggered by your opt-in browser keyword rules.</string>
     <string name="accountability_channel_name">Accountability Partner Alerts</string>

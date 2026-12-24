@@ -258,16 +258,16 @@ fun LocalVpnConsentDialog(
         containerColor = EmberColors.Card,
         titleContentColor = EmberColors.PrimaryText,
         textContentColor = EmberColors.SecondaryText,
-        title = { Text("Enable EMBER Local DNS VPN?") },
+        title = { Text("Enable WILLGUARD Local DNS VPN?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "EMBER creates an optional, on-device Android VpnService that intercepts only DNS requests (not general web/app traffic) to apply built-in category and custom block/allow domain rules locally.",
+                    text = "WILLGUARD creates an optional, on-device Android VpnService that intercepts only DNS requests (not general web/app traffic) to apply built-in category and custom block/allow domain rules locally.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SecondaryText
                 )
                 Text(
-                    text = "Privacy: EMBER does not log DNS queries, route web browsing through an external VPN server, or store browsing history.",
+                    text = "Privacy: WILLGUARD does not log DNS queries, route web browsing through an external VPN server, or store browsing history.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.PrimaryText
                 )
@@ -320,7 +320,7 @@ fun VpnConflictDialog(
                     color = EmberColors.PrimaryText
                 )
                 Text(
-                    text = "Activating EMBER Local DNS Shield may disconnect your existing VPN. If you decline, your current VPN stays untouched and EMBER DNS Shield remains unavailable.",
+                    text = "Activating WILLGUARD Local DNS Shield may disconnect your existing VPN. If you decline, your current VPN stays untouched and WILLGUARD DNS Shield remains unavailable.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SecondaryText
                 )
@@ -359,12 +359,12 @@ fun KeywordShieldDisclosureDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "When enabled, Keyword Shield reuses EMBER's Accessibility Service strictly to check supported browser address-bar URLs and page titles in memory against your local keyword rules.",
+                    text = "When enabled, Keyword Shield reuses WILLGUARD's Accessibility Service strictly to check supported browser address-bar URLs and page titles in memory against your local keyword rules.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.PrimaryText
                 )
                 Text(
-                    text = "EMBER does NOT scan entire webpage text, capture keystrokes, transmit URLs off-device, or store browsing history or page content.",
+                    text = "WILLGUARD does NOT scan entire webpage text, capture keystrokes, transmit URLs off-device, or store browsing history or page content.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SuccessTeal
                 )

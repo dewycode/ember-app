@@ -63,9 +63,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.OutlinedButton
@@ -105,62 +102,100 @@ import com.example.ui.theme.HarborSteelTheme
 import com.example.ui.theme.WillguardHomeTokens
 
 /**
- * Minimal geometric shield mark styled in flat Refined Harbor Steel tokens.
- * No gradients or decorative colors.
+ * Official WILLGUARD B / Refined dual-ribbon W emblem (never a shield).
+ * Automatically selects the optically tuned micro-emblem (<= 24.dp) and
+ * switches between white and black variants to maintain contrast against the active theme.
  */
 @Composable
 fun EmberBrandMark(
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp
+    size: Dp = 28.dp,
+    darkVariant: Boolean = !HarborSteelTheme.isDark
 ) {
-    val c = HarborSteelTheme.colors
-    val shieldColor = c.accentGraphic
-    val cutoutColor = c.bg
-
-    Canvas(
+    val useMicro = size <= 24.dp
+    val resId = when {
+        useMicro && darkVariant -> R.drawable.ic_willguard_emblem_micro_black
+        useMicro -> R.drawable.ic_willguard_emblem_micro_white
+        darkVariant -> R.drawable.ic_willguard_symbol_black
+        else -> R.drawable.ic_willguard_symbol_white
+    }
+    val aspect = if (useMicro) {
+        com.example.ui.theme.WillguardDesignTokens.MICRO_SYMBOL_ASPECT
+    } else {
+        com.example.ui.theme.WillguardDesignTokens.LOCKUP_SYMBOL_ASPECT
+    }
+    Image(
+        painter = painterResource(id = resId),
+        contentDescription = "WILLGUARD emblem",
+        contentScale = ContentScale.Fit,
         modifier = modifier
-            .size(size)
-            .semantics { contentDescription = "EMBER emblem" }
-    ) {
-        val w = this.size.width
-        val h = this.size.height
+            .height(size)
+            .aspectRatio(aspect)
+    )
+}
 
-        val shieldPath = Path().apply {
-            moveTo(w * 0.50f, h * 0.08f)
-            lineTo(w * 0.86f, h * 0.22f)
-            lineTo(w * 0.82f, h * 0.60f)
-            cubicTo(
-                w * 0.78f, h * 0.78f,
-                w * 0.66f, h * 0.88f,
-                w * 0.50f, h * 0.94f
-            )
-            cubicTo(
-                w * 0.34f, h * 0.88f,
-                w * 0.22f, h * 0.78f,
-                w * 0.18f, h * 0.60f
-            )
-            lineTo(w * 0.14f, h * 0.22f)
-            close()
-        }
-        drawPath(path = shieldPath, color = shieldColor)
+/**
+ * Minimal composed WILLGUARD launch/loading screen using the official horizontal lockup
+ * over the approved Harbor Blue / Obsidian atmospheric gradient (or clean light neutral surface).
+ */
+@Composable
+fun WillguardSplashScreen(
+    statusMessage: String = "Preparing your space...",
+    modifier: Modifier = Modifier
+) {
+    val isDark = HarborSteelTheme.isDark
+    val c = HarborSteelTheme.colors
 
-        val innerCut = Path().apply {
-            moveTo(w * 0.50f, h * 0.26f)
-            lineTo(w * 0.70f, h * 0.36f)
-            lineTo(w * 0.50f, h * 0.78f)
-            lineTo(w * 0.30f, h * 0.36f)
-            close()
+    val content: @Composable () -> Unit = {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(horizontal = 32.dp)
+            ) {
+                WillguardLockup(
+                    symbolHeight = 28.dp,
+                    wordmarkSize = 24.sp,
+                    darkVariant = !isDark
+                )
+                Text(
+                    text = com.example.ui.theme.WillguardDesignTokens.BRAND_TAGLINE,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isDark) WillguardHomeTokens.TextSecondary else c.label2
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                CircularProgressIndicator(
+                    color = if (isDark) WillguardHomeTokens.Cyan else c.accent,
+                    trackColor = if (isDark) Color(0x332A3953) else c.surface2,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(26.dp)
+                )
+                if (statusMessage.isNotBlank()) {
+                    Text(
+                        text = statusMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isDark) WillguardHomeTokens.TextMuted else c.label3
+                    )
+                }
+            }
         }
-        drawPath(path = innerCut, color = cutoutColor)
+    }
 
-        val centerPillar = Path().apply {
-            moveTo(w * 0.50f, h * 0.40f)
-            lineTo(w * 0.57f, h * 0.48f)
-            lineTo(w * 0.50f, h * 0.70f)
-            lineTo(w * 0.43f, h * 0.48f)
-            close()
+    if (isDark) {
+        com.example.ui.theme.TodayAtmosphereBackground(modifier = Modifier.fillMaxSize()) {
+            content()
         }
-        drawPath(path = centerPillar, color = shieldColor)
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(c.bg)
+        ) {
+            content()
+        }
     }
 }
 
@@ -553,11 +588,12 @@ fun EmberTopAppBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = false,
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    transparentBackdrop: Boolean = false
 ) {
     val c = HarborSteelTheme.colors
     Surface(
-        color = c.surface,
+        color = if (transparentBackdrop) Color.Transparent else c.surface,
         tonalElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -576,24 +612,27 @@ fun EmberTopAppBar(
                     Icon(
                         imageVector = if (showBackButton) Icons.Outlined.Explore else Icons.Outlined.Menu,
                         contentDescription = if (showBackButton) "Back" else "Open menu",
-                        tint = c.label
+                        tint = if (transparentBackdrop) WillguardHomeTokens.TextPrimary else c.label
                     )
                 }
 
-                EmberBrandMark(size = 24.dp)
-                Spacer(modifier = Modifier.width(8.dp))
+                EmberBrandMark(
+                    size = 18.dp,
+                    darkVariant = !transparentBackdrop && !HarborSteelTheme.isDark
+                )
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "EMBER",
+                        text = "WILLGUARD",
                         style = MaterialTheme.typography.labelSmall,
-                        color = c.accentText,
+                        color = if (transparentBackdrop) WillguardHomeTokens.IceBlue else c.accentText,
                         maxLines = 1
                     )
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = c.label,
+                        color = if (transparentBackdrop) WillguardHomeTokens.TextPrimary else c.label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -602,8 +641,11 @@ fun EmberTopAppBar(
                 Surface(
                     onClick = onUrgeSupportClick,
                     shape = RoundedCornerShape(HarborRadii.Button),
-                    color = c.accentSoft,
-                    border = BorderStroke(1.dp, c.separator),
+                    color = if (transparentBackdrop) Color(0x470B356E) else c.accentSoft,
+                    border = BorderStroke(
+                        1.dp,
+                        if (transparentBackdrop) WillguardHomeTokens.GlassBorderStrong else c.separator
+                    ),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("top_bar_urge_support")
@@ -615,14 +657,14 @@ fun EmberTopAppBar(
                         Icon(
                             imageVector = Icons.Outlined.Spa,
                             contentDescription = null,
-                            tint = c.accentText,
+                            tint = if (transparentBackdrop) WillguardHomeTokens.IceBlue else c.accentText,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Pause",
                             style = MaterialTheme.typography.labelMedium,
-                            color = c.accentText
+                            color = if (transparentBackdrop) WillguardHomeTokens.TextPrimary else c.accentText
                         )
                     }
                 }
@@ -634,59 +676,12 @@ fun EmberTopAppBar(
                     Icon(
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = "Settings",
-                        tint = c.label2
+                        tint = if (transparentBackdrop) WillguardHomeTokens.TextSecondary else c.label2
                     )
                 }
             }
-            HorizontalDivider(thickness = 1.dp, color = c.separator)
-        }
-    }
-}
-
-@Composable
-fun EmberBottomBar(
-    currentRoute: String?,
-    onSelectTab: (EmberTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val c = HarborSteelTheme.colors
-    Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = 1.dp, color = c.separator)
-        NavigationBar(
-            containerColor = c.surface,
-            contentColor = c.label,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets.navigationBars
-        ) {
-            EmberTab.entries.forEach { tab ->
-                val selected = currentRoute == tab.route
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelectTab(tab) },
-                    modifier = Modifier.testTag("nav_${tab.route}"),
-                    icon = {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = c.accentGraphic,
-                        selectedTextColor = c.accentText,
-                        indicatorColor = c.accentSoft,
-                        unselectedIconColor = c.label3,
-                        unselectedTextColor = c.label3
-                    )
-                )
+            if (!transparentBackdrop) {
+                HorizontalDivider(thickness = 1.dp, color = c.separator)
             }
         }
     }
@@ -715,30 +710,26 @@ fun EmberNavigationDrawerSheet(
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 24.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+            Column(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                EmberBrandMark(size = 32.dp)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "EMBER",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = c.label
-                    )
-                    Text(
-                        text = if (isGuest) {
-                            "${userDisplayName.ifBlank { "Guest" }} (On this device)"
-                        } else {
-                            userDisplayName.ifBlank { "Private Sanctuary" }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.label2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                WillguardLockup(
+                    symbolHeight = 18.dp,
+                    wordmarkSize = 16.sp,
+                    darkVariant = !HarborSteelTheme.isDark
+                )
+                Text(
+                    text = if (isGuest) {
+                        "${userDisplayName.ifBlank { "Guest" }} (On this device)"
+                    } else {
+                        userDisplayName.ifBlank { com.example.ui.theme.WillguardDesignTokens.BRAND_TAGLINE }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.label2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1029,7 +1020,7 @@ fun EmberEmptyState(
 
 @Composable
 fun EmberLoadingState(
-    message: String = "Syncing your sanctuary...",
+    message: String = "Preparing your space...",
     modifier: Modifier = Modifier
 ) {
     val c = HarborSteelTheme.colors

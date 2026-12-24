@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "EMBER"
+rootProject.name = "WILLGUARD"
 
 include(":app")

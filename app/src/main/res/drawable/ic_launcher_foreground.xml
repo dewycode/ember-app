@@ -1,8 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/ember_launcher_icon_1797356564813"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Official WILLGUARD B / Refined dual-ribbon W scaled to 56dp width inside the 66dp safe zone -->
+    <path
+        android:name="ribbon_1"
+        android:fillColor="@color/willguard_launcher_fg"
+        android:pathData="M26.00,37.40 L44.26,70.60 L57.42,46.68 L62.99,58.88 L65.58,54.16 L57.93,37.40 L57.60,37.40 L44.26,61.65 L30.93,37.40 Z" />
+    <path
+        android:name="ribbon_2"
+        android:fillColor="@color/willguard_launcher_fg"
+        android:pathData="M77.07,37.40 L63.74,61.65 L57.96,51.14 L49.93,60.87 L52.16,64.93 L57.24,58.79 L63.74,70.60 L82.00,37.40 Z" />
+</vector>

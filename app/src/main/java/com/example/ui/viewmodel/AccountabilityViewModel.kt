@@ -140,7 +140,7 @@ class AccountabilityViewModel(
         viewModelScope.launch {
             repository.setBlockTelegramSearch(enabled, disclosureAccepted)
             _message.value = if (enabled) {
-                "Telegram Search Blocking enabled. Ensure EMBER Accessibility Service is active."
+                "Telegram Search Blocking enabled. Ensure WILLGUARD Accessibility Service is active."
             } else {
                 "Telegram Search Blocking turned off."
             }

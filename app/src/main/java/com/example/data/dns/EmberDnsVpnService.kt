@@ -146,7 +146,7 @@ class EmberDnsVpnService : VpnService() {
 
                 closeTunOnly()
                 val builder = Builder()
-                    .setSession("EMBER Local DNS Shield")
+                    .setSession("WILLGUARD Local DNS Shield")
                     .setMtu(1500)
                     .addAddress(VIRTUAL_CLIENT_IPV4, 32)
                     .addRoute(VIRTUAL_DNS_IPV4, 32)
@@ -416,8 +416,8 @@ class EmberDnsVpnService : VpnService() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle("EMBER Local DNS Shield")
+            .setSmallIcon(com.example.R.drawable.ic_stat_willguard)
+            .setContentTitle("WILLGUARD Local DNS Shield")
             .setContentText(contentText)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

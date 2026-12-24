@@ -55,7 +55,7 @@ object AccountabilityNotifier {
             context = context,
             id = NOTIFICATION_ID_PARTNER,
             title = "Accountability Approval Requested",
-            body = "$requesterName asked to disable $featureLabel. Open EMBER to approve or reject."
+            body = "$requesterName asked to disable $featureLabel. Open WILLGUARD to approve or reject."
         )
     }
 
@@ -68,7 +68,7 @@ object AccountabilityNotifier {
             context = context,
             id = NOTIFICATION_ID_DELAY_READY,
             title = "Time Delay Complete",
-            body = "Your waiting period for $featureLabel has finished. Open EMBER to confirm or cancel."
+            body = "Your waiting period for $featureLabel has finished. Open WILLGUARD to confirm or cancel."
         )
     }
 
@@ -90,7 +90,7 @@ object AccountabilityNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(com.example.R.drawable.ic_stat_willguard)
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Approved Light Neutral Theme -->
     <color name="harbor_bg">#FFF4F4F2</color>
     <color name="harbor_surface">#FFFCFCFB</color>
     <color name="harbor_accent">#FF244268</color>
     <color name="harbor_warn">#FF8D5812</color>
     <color name="harbor_danger">#FF993230</color>
+    <!-- Official WILLGUARD App Icon (willguard_app_icon_light.svg) -->
+    <color name="willguard_launcher_bg">#FFFFFFFF</color>
+    <color name="willguard_launcher_fg">#FF141619</color>
+    <!-- Official dark Harbor/Obsidian splash background -->
+    <color name="willguard_splash_bg">#FF07090C</color>
     <!-- Legacy aliases kept pointing to Harbor Steel tokens -->
     <color name="ember_bg_dark">#FFF4F4F2</color>
     <color name="ember_bg_secondary">#FFFCFCFB</color>

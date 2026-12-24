@@ -1,6 +1,6 @@
 {
-  "name": "EMBER",
-  "description": "Habit-recovery and personal self-control companion with streak tracking, cognitive urge support, private journaling, and calm progress insights.",
+  "name": "WILLGUARD",
+  "description": "Quiet strength. Take control of your choices — habit-recovery and self-control companion with streak tracking, cognitive urge support, private journaling, and calm progress insights.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

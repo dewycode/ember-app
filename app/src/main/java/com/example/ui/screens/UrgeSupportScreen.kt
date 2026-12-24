@@ -233,7 +233,7 @@ fun UrgeSupportScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "EMBER is a self-control tool and is not a replacement for professional, medical, or trusted human support.",
+                        text = "WILLGUARD is a self-control tool and is not a replacement for professional, medical, or trusted human support.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EmberColors.SecondaryText
                     )

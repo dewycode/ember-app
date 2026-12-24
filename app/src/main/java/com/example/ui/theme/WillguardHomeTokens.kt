@@ -32,14 +32,17 @@ import androidx.compose.ui.unit.dp
  */
 object WillguardHomeTokens {
     // Base & Surface tokens
-    val HomeBg = Color(0xFF03060E)
-    val HomeSurface = Color(0xFF0C1320)
-    val HomeSurface2 = Color(0xFF161D2B)
-    val HomeSurface3 = Color(0xFF232B3B)
-    val HomeBorder = Color(0xFF2A3953)
+    val HomeBg = Color(0xFF07090C)
+    val ObsidianBg = Color(0xFF07090C)
+    val ObsidianSurface = Color(0xFF0D1015)
+    val HomeSurface = Color(0xFF0D1015)
+    val HomeSurface2 = Color(0xFF141922)
+    val HomeSurface3 = Color(0xFF1D2430)
+    val HomeBorder = Color(0xFF263244)
 
     // Blue gradient atmosphere system
-    val BlueDeep = Color(0xFF071E48)
+    val BlueTop = Color(0xFF1E63B3)
+    val BlueDeep = Color(0xFF0D2B4F)
     val BlueMid = Color(0xFF0B356E)
     val Blue = Color(0xFF114F91)
     val BlueBright = Color(0xFF0671B5)
@@ -51,15 +54,14 @@ object WillguardHomeTokens {
     val TextPrimary = Color(0xFFF4F7FB)
     val TextSecondary = Color(0xFFBBC8DA)
     val TextMuted = Color(0xFF9A9DA5)
-    val GoldTrophyOnly = Color(0xFFE2AA54)
 
     // Translucent glass borders & reflections
-    val GlassBorderCool = Color(0x3884A8D8)      // ~22% cool blue hairline
-    val GlassBorderStrong = Color(0x5288B4E8)    // ~32% cool blue edge
-    val GlassBorderCyan = Color(0x8A029FD4)      // ~54% luminous cyan highlight
+    val GlassBorderCool = Color(0x3084A8D8)      // ~19% cool blue hairline
+    val GlassBorderStrong = Color(0x4788B4E8)    // ~28% cool blue edge
+    val GlassBorderCyan = Color(0x80029FD4)      // ~50% luminous cyan highlight
     val GlassBorderAction = Color(0x66A8D5FF)    // ~40% icy rim on primary action
-    val SpecularTopSoft = Color(0x1AFFFFFF)      // ~10% internal top reflection
-    val SpecularTopStrong = Color(0x2EFFFFFF)    // ~18% crisp specular highlight
+    val SpecularTopSoft = Color(0x17FFFFFF)      // ~9% internal top reflection
+    val SpecularTopStrong = Color(0x29FFFFFF)    // ~16% crisp specular highlight
     val HairlineDivider = Color(0x2484A8D8)      // ~14% row separator
 
     // Date pill fills
@@ -67,21 +69,30 @@ object WillguardHomeTokens {
     val DateSelectedBottom = Color(0xFFD6E9FF)
     val DateSelectedText = Color(0xFF071E48)
 
-    // Reusable vertical + atmospheric gradients
+    // Primary atmospheric gradient: Harbor Blue concentrated in top ~36%, transitioning smoothly to Obsidian Black
     val PageBaseGradient: Brush = Brush.verticalGradient(
         colorStops = arrayOf(
-            0.00f to BlueDeep,
-            0.40f to HomeSurface,
-            0.78f to HomeBg,
-            1.00f to HomeBg
+            0.00f to BlueTop,
+            0.20f to BlueDeep,
+            0.38f to ObsidianBg,
+            1.00f to ObsidianBg
         )
     )
 
     val TopBarScrolledBackdrop: Brush = Brush.verticalGradient(
         colorStops = arrayOf(
-            0.0f to Color(0xE0071E48),
-            0.8f to Color(0xCC0C1320),
-            1.0f to Color(0x000C1320)
+            0.0f to Color(0xE60D2B4F),
+            0.75f to Color(0xCC07090C),
+            1.0f to Color(0x0007090C)
+        )
+    )
+
+    val BottomFadeMaskGradient: Brush = Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.00f to Color(0x0007090C),
+            0.36f to Color(0xA607090C),
+            0.72f to Color(0xE807090C),
+            1.00f to ObsidianBg
         )
     )
 
@@ -119,41 +130,41 @@ object WillguardHomeTokens {
 
     val GlassStrongFill: Brush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xB8213554),
-            0.38f to Color(0xC8101C32),
-            1.00f to Color(0xE0060B16)
+            0.00f to Color(0xC21A263A),
+            0.42f to Color(0xD90E141E),
+            1.00f to Color(0xEB0D1015)
         )
     )
 
     val GlassMediumFill: Brush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0x9E232B3B),
-            0.55f to Color(0xC70C1320),
-            1.00f to Color(0xDC050912)
+            0.00f to Color(0xBA141B26),
+            0.55f to Color(0xD90D1015),
+            1.00f to Color(0xEB0B0E13)
         )
     )
 
     val GlassSubtleFill: Brush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0x8A1F293B),
-            0.55f to Color(0xBD0C1320),
-            1.00f to Color(0xD6060A13)
+            0.00f to Color(0xB3121821),
+            0.55f to Color(0xD60D1015),
+            1.00f to Color(0xE80B0D12)
         )
     )
 
     val FloatingNavFill: Brush = Brush.verticalGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xD9162033),
-            0.45f to Color(0xE80C1320),
-            1.00f to Color(0xF203060E)
+            0.00f to Color(0xE0131C2B),
+            0.48f to Color(0xEB0D1119),
+            1.00f to Color(0xF507090C)
         )
     )
 
     val FloatingNavActivePill: Brush = Brush.verticalGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xA6029FD4),
-            0.45f to Color(0x990671B5),
-            1.00f to Color(0x990B356E)
+            0.00f to Color(0x9E029FD4),
+            0.48f to Color(0x8F0671B5),
+            1.00f to Color(0x940D2B4F)
         )
     )
 
@@ -194,7 +205,9 @@ enum class HarborGlassLevel {
 }
 
 /**
- * Gradient-only full-bleed Dark Harbor Blue + Midnight Navy atmospheric backdrop.
+ * Gradient-only full-bleed atmospheric backdrop shared across all five primary tabs.
+ * Concentrates the Harbor Blue illumination within the top ~36% of the viewport and
+ * transitions smoothly into deep matte Obsidian Black (#07090C) below.
  * Zero photographs or bitmap backgrounds.
  */
 @Composable
@@ -206,37 +219,53 @@ fun TodayAtmosphereBackground(
         modifier = modifier
             .background(WillguardHomeTokens.PageBaseGradient)
             .drawBehind {
-                // Upper central luminous Harbor Blue radial glow behind toolbar and greeting
+                val topBandHeight = size.height * 0.36f
+                // Controlled upper-center Harbor Blue atmospheric glow inside top ~36%
                 drawRect(
                     brush = Brush.radialGradient(
                         colorStops = arrayOf(
-                            0.00f to Color(0xB3029FD4),
-                            0.24f to Color(0x7A0671B5),
-                            0.55f to Color(0x40114F91),
+                            0.00f to Color(0x662780DE),
+                            0.42f to Color(0x2E1E63B3),
                             1.00f to Color.Transparent
                         ),
-                        center = Offset(size.width * 0.50f, size.height * -0.02f),
-                        radius = size.width * 0.92f
+                        center = Offset(size.width * 0.50f, topBandHeight * 0.06f),
+                        radius = size.width * 0.82f
                     ),
-                    size = Size(size.width, size.height * 0.62f)
+                    size = Size(size.width, topBandHeight)
                 )
-                // Soft secondary ambient depth aura behind the mid-screen hero dial
+                // Subtle near-black edge vignette framing the blue atmosphere smoothly into #07090C
                 drawRect(
-                    brush = Brush.radialGradient(
+                    brush = Brush.horizontalGradient(
                         colorStops = arrayOf(
-                            0.00f to Color(0x380671B5),
-                            0.55f to Color(0x140B356E),
-                            1.00f to Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.50f, size.height * 0.42f),
-                        radius = size.width * 0.78f
+                            0.00f to Color(0x6607090C),
+                            0.22f to Color.Transparent,
+                            0.78f to Color.Transparent,
+                            1.00f to Color(0x6607090C)
+                        )
                     ),
-                    size = size
+                    size = Size(size.width, topBandHeight)
                 )
             }
     ) {
         content()
     }
+}
+
+/**
+ * Non-interactive fade mask placed behind the persistent floating bottom navigation bar
+ * so scrolled content transitions naturally into Obsidian Black (#07090C).
+ */
+@Composable
+fun WillguardBottomFadeMask(
+    modifier: Modifier = Modifier,
+    height: Dp = 112.dp
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(WillguardHomeTokens.BottomFadeMaskGradient)
+    )
 }
 
 /**

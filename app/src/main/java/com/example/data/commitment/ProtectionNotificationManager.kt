@@ -58,7 +58,7 @@ class AndroidProtectionNotifier(
         )
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_willguard)
             .setContentTitle("${type.displayName}: ${state.displayLabel}")
             .setContentText(detail)
             .setStyle(
@@ -95,9 +95,9 @@ class AndroidProtectionNotifier(
         )
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_willguard)
             .setContentTitle("$durationDays-day commitment complete")
-            .setContentText("Your voluntary EMBER commitment period has finished. Open EMBER to review your summary.")
+            .setContentText("Your voluntary WILLGUARD commitment period has finished. Open WILLGUARD to review your summary.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

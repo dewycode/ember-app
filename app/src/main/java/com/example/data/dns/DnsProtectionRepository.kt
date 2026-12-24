@@ -379,7 +379,7 @@ class DnsProtectionRepository(
                         "dns_method",
                         "DNS method",
                         ProtectionStatusState.USER_CONFIRMED,
-                        "Android Private DNS setup confirmed by you. EMBER cannot verify the active OS resolver."
+                        "Android Private DNS setup confirmed by you. WILLGUARD cannot verify the active OS resolver."
                     )
                     else -> ComponentStatusItem(
                         "dns_method",
@@ -406,7 +406,7 @@ class DnsProtectionRepository(
                         "dns_method",
                         "DNS method",
                         ProtectionStatusState.USER_CONFIRMED,
-                        "Custom DNS provider confirmed by you. EMBER cannot verify the active OS resolver."
+                        "Custom DNS provider confirmed by you. WILLGUARD cannot verify the active OS resolver."
                     )
                     else -> ComponentStatusItem(
                         "dns_method",
@@ -427,7 +427,7 @@ class DnsProtectionRepository(
                         "dns_method",
                         "DNS method",
                         ProtectionStatusState.ACTIVE,
-                        "EMBER Local VPN DNS-only service is currently running."
+                        "WILLGUARD Local VPN DNS-only service is currently running."
                     )
                     vpnRuntime.phase == VpnRuntimePhase.ERROR -> ComponentStatusItem(
                         "dns_method",
@@ -445,13 +445,13 @@ class DnsProtectionRepository(
                         "dns_method",
                         "DNS method",
                         ProtectionStatusState.VPN_CONFLICT,
-                        "Another VPN is active. EMBER DNS Shield is unavailable unless you explicitly choose to replace it."
+                        "Another VPN is active. WILLGUARD DNS Shield is unavailable unless you explicitly choose to replace it."
                     )
                     else -> ComponentStatusItem(
                         "dns_method",
                         "DNS method",
                         ProtectionStatusState.DISABLED,
-                        "EMBER Local VPN is selected but currently stopped."
+                        "WILLGUARD Local VPN is selected but currently stopped."
                     )
                 }
             }
@@ -530,7 +530,7 @@ class DnsProtectionRepository(
                     "vpn",
                     "VPN connection",
                     ProtectionStatusState.VPN_CONFLICT,
-                    "Another VPN is active. EMBER DNS Shield is unavailable until you confirm replacing it."
+                    "Another VPN is active. WILLGUARD DNS Shield is unavailable until you confirm replacing it."
                 )
                 !vpnConflict.canVerify -> ComponentStatusItem(
                     "vpn",
@@ -571,7 +571,7 @@ class DnsProtectionRepository(
                     "keyword",
                     "Keyword Shield",
                     ProtectionStatusState.PERMISSION_REQUIRED,
-                    "Requires EMBER Accessibility Service to be active in Android Settings."
+                    "Requires WILLGUARD Accessibility Service to be active in Android Settings."
                 )
                 activeKeywordCount == 0 -> ComponentStatusItem(
                     "keyword",
@@ -593,7 +593,7 @@ class DnsProtectionRepository(
                     "built_in",
                     "Built-in categories",
                     ProtectionStatusState.DISABLED,
-                    "Applies only to EMBER Local VPN mode. (${BuiltInDomainCatalog.totalBuiltInCount} baseline entries ready.)"
+                    "Applies only to WILLGUARD Local VPN mode. (${BuiltInDomainCatalog.totalBuiltInCount} baseline entries ready.)"
                 )
                 enabledCats == 0 -> ComponentStatusItem(
                     "built_in",
@@ -621,7 +621,7 @@ class DnsProtectionRepository(
                     "custom_rules",
                     "Custom rules",
                     ProtectionStatusState.DISABLED,
-                    "Custom block/allow rules apply only in EMBER Local VPN mode ($enabledCustomCount saved locally)."
+                    "Custom block/allow rules apply only in WILLGUARD Local VPN mode ($enabledCustomCount saved locally)."
                 )
                 enabledCustomCount == 0 -> ComponentStatusItem(
                     "custom_rules",

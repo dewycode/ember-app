@@ -22,7 +22,7 @@ enum class ProtectMode(val label: String, val summary: String) {
 enum class WebsiteProtectionStatus(val label: String, val detail: String) {
     UNAVAILABLE("Not available in-app", "Android restricts third-party traffic filtering without a local VPN or Private DNS profile."),
     SYSTEM_DNS_READY("System DNS guidance ready", "Use Android Private DNS in system settings for network-level filtering."),
-    NOT_CONFIGURED("Not configured", "No active web filter is configured by EMBER on this device.")
+    NOT_CONFIGURED("Not configured", "No active web filter is configured by WILLGUARD on this device.")
 }
 
 enum class JournalSection(val label: String) {

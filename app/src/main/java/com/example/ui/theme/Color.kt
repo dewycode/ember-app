@@ -60,14 +60,14 @@ val LightHarborSteelColors = HarborSteelColors(
 )
 
 val DarkHarborSteelColors = HarborSteelColors(
-    bg = Color(0xFF0D0F12),
-    surface = Color(0xFF15181D),
-    surface2 = Color(0xFF1F232A),
-    surfaceReflect = Color(0xFF181A1E),
-    label = Color(0xFFF1F1EE),
-    label2 = Color(0xFFA8AEB7),
-    label3 = Color(0xFF8E959F),
-    separator = Color(0xFF2A2E35),
+    bg = Color(0xFF07090C),
+    surface = Color(0xFF0D1015),
+    surface2 = Color(0xFF141922),
+    surfaceReflect = Color(0xFF10141C),
+    label = Color(0xFFF4F7FB),
+    label2 = Color(0xFFBBC8DA),
+    label3 = Color(0xFF9A9DA5),
+    separator = Color(0xFF263244),
     borderCtrl = Color(0xFF6F7782),
     accent = Color(0xFF345D91),
     accentOn = Color(0xFFFFFFFF),

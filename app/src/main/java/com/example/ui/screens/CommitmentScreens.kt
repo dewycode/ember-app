@@ -127,7 +127,7 @@ fun CommitmentSetupScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Choose how long you want EMBER to check your protection readiness.",
+                    text = "Choose how long you want WILLGUARD to check your protection readiness.",
                     style = MaterialTheme.typography.titleMedium,
                     color = EmberColors.PrimaryText
                 )
@@ -196,7 +196,7 @@ fun CommitmentSetupScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Review each system permission before starting. EMBER never silently enables permissions or blocks you from changing Android Settings.",
+                    text = "Review each system permission before starting. WILLGUARD never silently enables permissions or blocks you from changing Android Settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SecondaryText
                 )
@@ -312,7 +312,7 @@ fun CommitmentSetupScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Android limits: Ordinary Device Admin cannot prevent app uninstall. Battery optimization on some phones may delay background checks or pause Accessibility. EMBER cannot guarantee 90 days of uninterrupted monitoring without OS cooperation.",
+                        text = "Android limits: Ordinary Device Admin cannot prevent app uninstall. Battery optimization on some phones may delay background checks or pause Accessibility. WILLGUARD cannot guarantee 90 days of uninterrupted monitoring without OS cooperation.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EmberColors.SecondaryText
                     )
@@ -878,7 +878,7 @@ fun CommitmentCompletionScreen(
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "You completed your ${config.durationDays}-day voluntary EMBER commitment period.",
+                text = "You completed your ${config.durationDays}-day voluntary WILLGUARD commitment period.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = EmberColors.SecondaryText
             )

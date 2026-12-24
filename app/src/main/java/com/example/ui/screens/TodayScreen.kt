@@ -29,12 +29,12 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -406,7 +406,7 @@ fun TodayScreen(
                 HarborGlassCard(
                     level = HarborGlassLevel.STRONG,
                     cornerRadius = 26.dp,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                     modifier = Modifier.testTag("today_hero_card")
                 ) {
                     Box(
@@ -419,13 +419,13 @@ fun TodayScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     if (streak.isActive) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
@@ -469,25 +469,44 @@ fun TodayScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = WillguardHomeTokens.HairlineDivider
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .testTag("today_hero_stats_row"),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GlassStatSubTile(
-                            icon = Icons.Outlined.EmojiEvents,
-                            iconTint = WillguardHomeTokens.GoldTrophyOnly,
+                        HeroStreakStatItem(
+                            icon = Icons.Outlined.WorkspacePremium,
                             label = "Best Streak",
                             value = EmberViewModel.formatDurationShort(bestSeconds),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("today_best_streak_stat")
                         )
-                        GlassStatSubTile(
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .padding(vertical = 4.dp)
+                                .background(WillguardHomeTokens.HairlineDivider)
+                        )
+                        HeroStreakStatItem(
                             icon = Icons.Outlined.History,
-                            iconTint = WillguardHomeTokens.BlueGlow,
                             label = "Previous Streak",
                             value = EmberViewModel.formatDurationShort(profile.previousStreakSeconds),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("today_previous_streak_stat")
                         )
                     }
                 }
@@ -852,53 +871,41 @@ private fun HomePrimaryActionButton(
 }
 
 @Composable
-private fun GlassStatSubTile(
+private fun HeroStreakStatItem(
     icon: ImageVector,
-    iconTint: Color,
     label: String,
     value: String,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(WillguardHomeTokens.StatSubTileFill)
-            .border(
-                width = 1.dp,
-                color = WillguardHomeTokens.GlassBorderCool,
-                shape = shape
-            )
-            .padding(horizontal = 10.dp, vertical = 12.dp)
+    Row(
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(19.dp)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = WillguardHomeTokens.TextSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = WillguardHomeTokens.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = WillguardHomeTokens.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.SemiBold
-                    ).tabular(),
-                    color = WillguardHomeTokens.TextPrimary,
-                    maxLines = 1
-                )
-            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                ).tabular(),
+                color = WillguardHomeTokens.TextPrimary,
+                maxLines = 1
+            )
         }
     }
 }

@@ -100,6 +100,8 @@ fun ProtectScreen(
     onOpenDnsProtection: () -> Unit = {},
     accountabilityDashboard: AccountabilityDashboard? = null,
     onOpenAccountability: () -> Unit = {},
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 104.dp,
+    drawStandaloneBackground: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -126,7 +128,7 @@ fun ProtectScreen(
         if (LockPolicy.shouldUseDeviceCredentialFirst(profile.biometricLockEnabled, canUseDeviceAuth)) {
             DeviceAuthHelper.authenticateWithDeviceCredential(
                 context = context,
-                title = "Verify EMBER Safeguard",
+                title = "Verify WILLGUARD Safeguard",
                 subtitle = "Confirm your device lock to modify safeguards.",
                 onSuccess = action,
                 onFallbackToPin = {
@@ -148,7 +150,7 @@ fun ProtectScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(EmberColors.Background),
+            .then(if (drawStandaloneBackground) Modifier.background(EmberColors.Background) else Modifier),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -156,7 +158,12 @@ fun ProtectScreen(
                 .widthIn(max = 600.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = bottomContentPadding
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (commitmentSnapshot != null) {
@@ -880,7 +887,7 @@ private fun SetPinDialog(
         title = { Text("Set 4-Digit In-App PIN") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("This PIN protects mode downgrades and streak resets inside EMBER.")
+                Text("This PIN protects mode downgrades and streak resets inside WILLGUARD.")
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { if (it.length <= 4 && it.all { ch -> ch.isDigit() }) pin = it },

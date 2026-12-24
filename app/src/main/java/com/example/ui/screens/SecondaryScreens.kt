@@ -777,6 +777,38 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            // Official Brand Signature & Version Info
+            EmberCard(contentPadding = PaddingValues(18.dp)) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val versionLabel = remember(context) {
+                    runCatching {
+                        val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                        pInfo.versionName ?: "1.0"
+                    }.getOrDefault("1.0")
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.example.ui.components.WillguardLockup(
+                        symbolHeight = 17.dp,
+                        wordmarkSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        darkVariant = !com.example.ui.theme.HarborSteelTheme.isDark
+                    )
+                    Text(
+                        text = "${com.example.ui.theme.WillguardDesignTokens.BRAND_ESSENCE} ${com.example.ui.theme.WillguardDesignTokens.BRAND_TAGLINE}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmberColors.SecondaryText
+                    )
+                    Text(
+                        text = "Version $versionLabel",
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = EmberColors.MutedText
+                    )
+                }
+            }
         }
     }
 
@@ -792,7 +824,7 @@ fun SettingsScreen(
                     if (data.isGuest) {
                         "This permanently erases all local streaks, habits, journal entries, and PIN settings on this device. Because Guest Mode has no cloud backup, this cannot be undone."
                     } else {
-                        "This deletes EMBER's local cache, local PIN, and any unsynced offline edits on this device. Your already-synced Google cloud data will remain untouched."
+                        "This deletes WILLGUARD's local cache, local PIN, and any unsynced offline edits on this device. Your already-synced Google cloud data will remain untouched."
                     }
                 )
             },
@@ -822,7 +854,7 @@ fun SettingsScreen(
             textContentColor = EmberColors.SecondaryText,
             title = { Text("Delete Cloud & Local Data?") },
             text = {
-                Text("This permanently deletes all of your EMBER records stored in Firebase Firestore as well as local data on this device, then signs you out. Your Google account itself is not affected.")
+                Text("This permanently deletes all of your WILLGUARD records stored in Firebase Firestore as well as local data on this device, then signs you out. Your Google account itself is not affected.")
             },
             confirmButton = {
                 TextButton(
@@ -907,7 +939,7 @@ fun UnavailableModuleScreen(
                 text = if (isAiMentor) {
                     "Guided AI mentoring is not enabled in this build. Use Lessons, Urge Support, and your Private Journal for structured self-control practice."
                 } else {
-                    "Community circles are not yet available. EMBER intentionally displays no simulated posts or placeholder members."
+                    "Community circles are not yet available. WILLGUARD intentionally displays no simulated posts or placeholder members."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = EmberColors.SecondaryText

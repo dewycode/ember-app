@@ -78,7 +78,7 @@ fun AndroidPrivateDnsSection(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Android Private DNS encrypts system DNS lookups using DNS-over-TLS. It does not require a VPN slot and is recommended as EMBER's default.",
+            text = "Android Private DNS encrypts system DNS lookups using DNS-over-TLS. It does not require a VPN slot and is recommended as WILLGUARD's default.",
             style = MaterialTheme.typography.bodySmall,
             color = EmberColors.SecondaryText
         )
@@ -130,7 +130,7 @@ fun AndroidPrivateDnsSection(
             )
         }
         HonestLimitationNote(
-            "EMBER cannot silently configure Android Private DNS, universally verify which resolver is active, or guarantee all DNS traffic uses it. Confirming marks this step as \"User confirmed\" only."
+            "WILLGUARD cannot silently configure Android Private DNS, universally verify which resolver is active, or guarantee all DNS traffic uses it. Confirming marks this step as \"User confirmed\" only."
         )
     }
 }
@@ -289,7 +289,7 @@ fun CustomDnsProviderSection(
         }
 
         HonestLimitationNote(
-            "Filtering capabilities depend solely on your selected provider. EMBER cannot silently install arbitrary hostnames into Android Private DNS or upload custom block/allow rules to third-party resolvers."
+            "Filtering capabilities depend solely on your selected provider. WILLGUARD cannot silently install arbitrary hostnames into Android Private DNS or upload custom block/allow rules to third-party resolvers."
         )
     }
 }
@@ -327,7 +327,7 @@ fun LocalVpnSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "EMBER Local VPN (DNS-Only)",
+                text = "WILLGUARD Local VPN (DNS-Only)",
                 style = MaterialTheme.typography.titleMedium,
                 color = EmberColors.PrimaryText,
                 modifier = Modifier.weight(1f)
@@ -336,7 +336,7 @@ fun LocalVpnSection(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Routes only DNS packets through a local Android VpnService so EMBER can enforce built-in categories and custom block/allow rules on-device. General web traffic is never tunneled externally.",
+            text = "Routes only DNS packets through a local Android VpnService so WILLGUARD can enforce built-in categories and custom block/allow rules on-device. General web traffic is never tunneled externally.",
             style = MaterialTheme.typography.bodySmall,
             color = EmberColors.SecondaryText
         )
@@ -578,7 +578,7 @@ fun KeywordShieldSection(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Separate from DNS filtering. Reuses EMBER's Accessibility Service to check supported browser address-bar URLs and page titles in memory only.",
+            text = "Separate from DNS filtering. Reuses WILLGUARD's Accessibility Service to check supported browser address-bar URLs and page titles in memory only.",
             style = MaterialTheme.typography.bodySmall,
             color = EmberColors.SecondaryText
         )
@@ -727,7 +727,7 @@ fun KeywordShieldSection(
         }
 
         HonestLimitationNote(
-            "EMBER does not scan entire webpage text, store browsing history, or save page content. Unlisted browsers or updated browser toolbar IDs may not trigger reminders."
+            "WILLGUARD does not scan entire webpage text, store browsing history, or save page content. Unlisted browsers or updated browser toolbar IDs may not trigger reminders."
         )
     }
 }

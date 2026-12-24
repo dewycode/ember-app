@@ -76,9 +76,9 @@ class TelegramSearchBlockActivity : ComponentActivity() {
                 var fallbackMessage by remember {
                     mutableStateOf(
                         if (initialBackSucceeded) {
-                            "EMBER asked Telegram to close the search view before showing this notice. If search is still open when you return, press Back once inside Telegram."
+                            "WILLGUARD asked Telegram to close the search view before showing this notice. If search is still open when you return, press Back once inside Telegram."
                         } else {
-                            "EMBER could not automatically close Telegram's search screen on this device. Tap Return and press Back once inside Telegram to return to your chats."
+                            "WILLGUARD could not automatically close Telegram's search screen on this device. Tap Return and press Back once inside Telegram to return to your chats."
                         }
                     )
                 }
@@ -160,7 +160,7 @@ private fun TelegramSearchBlockedContent(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Telegram Search is restricted by your EMBER protection settings. Your normal chats, channels, and calls remain available.",
+                    text = "Telegram Search is restricted by your WILLGUARD protection settings. Your normal chats, channels, and calls remain available.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = EmberColors.SecondaryText,
                     textAlign = TextAlign.Center
@@ -200,7 +200,7 @@ private fun TelegramSearchBlockedContent(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 EmberSecondaryButton(
-                    text = "Open EMBER Accountability Settings",
+                    text = "Open WILLGUARD Accountability Settings",
                     onClick = onOpenEmberSettings,
                     modifier = Modifier
                         .fillMaxWidth()

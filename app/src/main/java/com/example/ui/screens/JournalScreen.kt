@@ -88,6 +88,8 @@ fun JournalScreen(
     ) -> Unit,
     onToggleTask: (entryId: String, completed: Boolean) -> Unit,
     onDeleteEntry: (entryId: String) -> Unit,
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 104.dp,
+    drawStandaloneBackground: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     var activeSection by remember { mutableStateOf(JournalSection.JOURNAL) }
@@ -138,14 +140,14 @@ fun JournalScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(c.bg),
+            .then(if (drawStandaloneBackground) Modifier.background(c.bg) else Modifier),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp)
         ) {
             // 4-Section Selector: Journal, Notes, Tasks, Schedule
             Row(
@@ -259,7 +261,7 @@ fun JournalScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 88.dp)
+                    contentPadding = PaddingValues(bottom = bottomContentPadding)
                 ) {
                     items(filteredEntries, key = { it.id.ifBlank { it.hashCode().toString() } }) { entry ->
                         val timestampText = entry.createdAt?.toDate()?.let { dateFmt.format(it) } ?: "Saved on device"
@@ -289,7 +291,7 @@ fun JournalScreen(
             shape = RoundedCornerShape(HarborRadii.Button),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(end = 16.dp, bottom = bottomContentPadding)
                 .testTag("journal_fab_create")
         ) {
             Icon(

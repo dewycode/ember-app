@@ -79,7 +79,7 @@ fun DnsProtectionScreen(
     fun openAccessibility() {
         val opened = PrivateDnsIntents.openAccessibilitySettings(context)
         if (!opened) {
-            onNotify("Open Android Settings → Accessibility → EMBER Commitment Check.")
+            onNotify("Open Android Settings → Accessibility → WILLGUARD Commitment Check.")
         }
     }
 
@@ -192,7 +192,7 @@ fun DnsProtectionScreen(
         VpnConflictDialog(
             onKeepExistingVpn = {
                 showVpnConflictDialog = false
-                onNotify("Existing VPN left untouched. EMBER DNS Shield remains unavailable.")
+                onNotify("Existing VPN left untouched. WILLGUARD DNS Shield remains unavailable.")
             },
             onConfirmReplaceVpn = {
                 showVpnConflictDialog = false

@@ -16,17 +16,17 @@ enum class DnsProtectionMethod(
         badge = "Recommended default",
         summary = "Uses Android's built-in DNS-over-TLS setting with a family-filtering provider such as Cloudflare 1.1.1.1 for Families.",
         advantages = "Battery-efficient, OS-managed encrypted DNS, works alongside another VPN in most cases, and requires no foreground service.",
-        limitations = "Must be configured manually in Android Settings. EMBER cannot silently change it, verify the active resolver, or upload custom domain rules."
+        limitations = "Must be configured manually in Android Settings. WILLGUARD cannot silently change it, verify the active resolver, or upload custom domain rules."
     ),
     CUSTOM_DNS_PROVIDER(
         title = "Custom DNS Provider",
         badge = "User-configured",
         summary = "Select a verified DNS-over-TLS preset or enter your own compatible provider hostname to configure in Android Private DNS.",
         advantages = "Flexible choice of third-party filtering resolver with encrypted DNS-over-TLS managed by Android.",
-        limitations = "Filtering depends strictly on the chosen provider. EMBER cannot install arbitrary hostnames silently or push custom block/allow lists to external resolvers."
+        limitations = "Filtering depends strictly on the chosen provider. WILLGUARD cannot install arbitrary hostnames silently or push custom block/allow lists to external resolvers."
     ),
     EMBER_LOCAL_VPN(
-        title = "EMBER Local VPN",
+        title = "WILLGUARD Local VPN",
         badge = "Advanced optional",
         summary = "Runs an on-device DNS-only VpnService to apply built-in category rules and your custom blocklist/allowlist locally.",
         advantages = "Supports custom per-domain block and allow rules locally without routing general web traffic through an external tunnel.",
@@ -163,7 +163,7 @@ object VerifiedUpstreamResolvers {
             label = "Cloudflare Standard",
             ipv4 = "1.1.1.1",
             ipv6 = "2606:4700:4700::1111",
-            description = "Fast unfiltered upstream (rely on EMBER local rules only)."
+            description = "Fast unfiltered upstream (rely on WILLGUARD local rules only)."
         ),
         DnsUpstreamPreset(
             id = "quad9",

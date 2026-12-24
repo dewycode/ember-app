@@ -65,7 +65,7 @@ class AndroidPermissionProbe(
                 )
                 else -> PermissionProbeResult(
                     state = PermissionHealthState.DISABLED,
-                    detail = "EMBER Commitment Check is turned off in Accessibility Settings."
+                    detail = "WILLGUARD Commitment Check is turned off in Accessibility Settings."
                 )
             }
         } catch (_: SecurityException) {
@@ -228,7 +228,7 @@ class AndroidPermissionProbe(
             if (!areEnabled) {
                 return PermissionProbeResult(
                     state = PermissionHealthState.DISABLED,
-                    detail = "Notifications are blocked for EMBER in Android Settings."
+                    detail = "Notifications are blocked for WILLGUARD in Android Settings."
                 )
             }
 
@@ -240,7 +240,7 @@ class AndroidPermissionProbe(
                     if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
                         return PermissionProbeResult(
                             state = PermissionHealthState.NEEDS_ATTENTION,
-                            detail = "EMBER's Commitment Protection Alerts channel is muted in Settings."
+                            detail = "WILLGUARD's Commitment Protection Alerts channel is muted in Settings."
                         )
                     }
                 }

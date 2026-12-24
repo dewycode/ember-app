@@ -222,7 +222,7 @@ fun GuestMigrationScreen(
                         } else {
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "This Google account has no existing EMBER cloud data.",
+                                text = "This Google account has no existing WILLGUARD cloud data.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = EmberColors.SuccessTeal
                             )

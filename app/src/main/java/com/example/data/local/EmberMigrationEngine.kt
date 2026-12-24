@@ -105,7 +105,7 @@ class EmberMigrationEngine(
                 statusLabel = if (resumable != null) {
                     "A previous migration was interrupted. Ready to resume safely."
                 } else if (cloudHasData) {
-                    "Existing EMBER cloud data found on this Google account."
+                    "Existing WILLGUARD cloud data found on this Google account."
                 } else {
                     "Ready to back up your guest progress to your Google account."
                 },

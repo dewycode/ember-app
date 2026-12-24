@@ -315,4 +315,161 @@ class WillguardHomepageTest {
         composeRule.onNodeWithTag("top_bar_urge_support").performClick()
         assertEquals(1, pauseClicks)
     }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w393dp-h851dp-xxhdpi")
+    fun heroCardShowsMonochromeDividedStreakStatsRow() {
+        val now = 1_766_500_000_000L
+        composeRule.setContent {
+            EmberTheme(darkTheme = true) {
+                TodayScreen(
+                    data = baseData(
+                        profile = SamplePreviewData.previewProfile.copy(
+                            streakStartedAtMs = 0L,
+                            bestStreakSeconds = 3 * 86_400L,
+                            previousStreakSeconds = 86_400L
+                        )
+                    ),
+                    nowMs = now,
+                    onStartStreak = {},
+                    onRequestResetStreak = {},
+                    onOpenUrgeSupport = {},
+                    onToggleHabit = { _, _ -> },
+                    onOpenJournal = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("today_hero_stats_row").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("today_best_streak_stat").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_previous_streak_stat").assertIsDisplayed()
+        composeRule.onNodeWithText("Best Streak").assertIsDisplayed()
+        composeRule.onNodeWithText("Previous Streak").assertIsDisplayed()
+        val bestBounds = composeRule.onNodeWithTag("today_best_streak_stat").getUnclippedBoundsInRoot()
+        val prevBounds = composeRule.onNodeWithTag("today_previous_streak_stat").getUnclippedBoundsInRoot()
+        assertTrue("Best Streak should sit left of Previous Streak", bestBounds.right <= prevBounds.left + 4.dp)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w393dp-h851dp-xxhdpi")
+    fun floatingBottomNavReflectsActiveStateForEveryPrimaryTab() {
+        var currentRoute by mutableStateOf(EmberTab.TODAY.route)
+        composeRule.setContent {
+            EmberTheme(darkTheme = true) {
+                WillguardFloatingBottomBar(
+                    currentRoute = currentRoute,
+                    onSelectTab = { currentRoute = it.route }
+                )
+            }
+        }
+        EmberTab.entries.forEach { tab ->
+            currentRoute = tab.route
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("nav_${tab.route}").assertIsSelected()
+            EmberTab.entries.forEach { labelTab ->
+                composeRule.onNodeWithText(labelTab.label).assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w393dp-h851dp-xxhdpi")
+    fun streakHeroRingRendersAcrossZeroQuarterHalfAndFullProgress() {
+        val fractions = listOf(0f, 0.25f, 0.5f, 1.0f)
+        var fraction by mutableStateOf(0f)
+        composeRule.setContent {
+            EmberTheme(darkTheme = true) {
+                val totalSeconds = (fraction * 86_400f).toLong()
+                com.example.ui.components.StreakHeroRing(
+                    streak = com.example.ui.viewmodel.StreakBreakdown(
+                        isActive = fraction > 0f,
+                        totalSeconds = totalSeconds,
+                        days = totalSeconds / 86_400L,
+                        hours = (totalSeconds % 86_400L) / 3_600L,
+                        minutes = (totalSeconds % 3_600L) / 60L,
+                        seconds = totalSeconds % 60L,
+                        progressToNext24h = fraction,
+                        remainingToNext24hLabel = if (fraction > 0f) "Next day in progress" else "Ready to begin"
+                    ),
+                    homeWatchFace = true
+                )
+            }
+        }
+        fractions.forEach { f ->
+            fraction = f
+            composeRule.waitForIdle()
+            if (f == 0f) {
+                composeRule.onNodeWithText("DAYS").assertIsDisplayed()
+            }
+        }
+        composeRule.onNodeWithText("DAY").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h780dp-xhdpi")
+    fun primaryTabsRenderWithSharedBackdropAt360dp() {
+        val now = 1_766_500_000_000L
+        var activeTab by mutableStateOf(EmberTab.JOURNEY)
+        composeRule.setContent {
+            EmberTheme(darkTheme = true) {
+                com.example.ui.theme.TodayAtmosphereBackground {
+                    when (activeTab) {
+                        EmberTab.TODAY -> TodayScreen(
+                            data = baseData(),
+                            nowMs = now,
+                            onStartStreak = {},
+                            onRequestResetStreak = {},
+                            onOpenUrgeSupport = {},
+                            onToggleHabit = { _, _ -> },
+                            onOpenJournal = {},
+                            bottomContentPadding = 104.dp,
+                            drawStandaloneBackground = false
+                        )
+                        EmberTab.JOURNEY -> com.example.ui.screens.JourneyScreen(
+                            data = baseData(),
+                            nowMs = now,
+                            onSelectAchievement = {},
+                            bottomContentPadding = 104.dp,
+                            drawStandaloneBackground = false
+                        )
+                        EmberTab.PROTECT -> com.example.ui.screens.ProtectScreen(
+                            data = baseData(),
+                            nowMs = now,
+                            hasLocalPin = false,
+                            canUseDeviceAuth = false,
+                            onUpdateProtectMode = {},
+                            onToggleSettingsLock = {},
+                            onToggleBiometricLock = {},
+                            onSavePin = {},
+                            onClearPin = {},
+                            onVerifyLocalPin = { false },
+                            onUpdateWebsiteStatus = {},
+                            onNotify = {},
+                            bottomContentPadding = 104.dp,
+                            drawStandaloneBackground = false
+                        )
+                        EmberTab.JOURNAL -> com.example.ui.screens.JournalScreen(
+                            data = baseData(journalEntriesCount = 1),
+                            onSaveEntry = { _, _, _, _, _, _, _, _, cb -> cb() },
+                            onToggleTask = { _, _ -> },
+                            onDeleteEntry = {},
+                            bottomContentPadding = 104.dp,
+                            drawStandaloneBackground = false
+                        )
+                        EmberTab.INSIGHTS -> com.example.ui.screens.InsightsScreen(
+                            data = baseData(),
+                            nowMs = now,
+                            bottomContentPadding = 104.dp,
+                            drawStandaloneBackground = false
+                        )
+                    }
+                }
+            }
+        }
+        EmberTab.entries.forEach { tab ->
+            activeTab = tab
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithText("Weekly Activity").assertIsDisplayed()
+    }
 }
