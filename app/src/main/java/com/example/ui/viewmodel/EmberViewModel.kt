@@ -93,7 +93,7 @@ class EmberViewModel(
 
     /**
      * Observes Room directly as the single source of truth for UI.
-     * Works offline and in Guest Mode without requiring Firestore availability.
+     * Operates fully offline with no account or cloud backend.
      */
     val uiState: StateFlow<UiState<EmberDashboardData>> = repository
         .observeDashboard(currentOwnerKey)
@@ -130,54 +130,20 @@ class EmberViewModel(
 
     init {
         viewModelScope.launch {
-            val result = repository.initializeSession(
+            repository.initializeSession(
                 ownerKey = currentOwnerKey,
-                defaultDisplayName = initialDisplayName,
-                syncScope = viewModelScope
+                defaultDisplayName = initialDisplayName
             )
-            if (result.getOrNull() == true) {
-                _actionMessage.value =
-                    "For security, your PIN is now stored only on this device. Set a local PIN or enable device lock in Protect."
-            }
         }
-    }
-
-    fun stopSync() {
-        repository.stopCloudSync()
     }
 
     fun clearMessage() {
         _actionMessage.value = null
     }
 
-    fun syncNow() {
-        if (currentOwnerKey == GUEST_OWNER_KEY) return
-        runMutation("Could not sync right now", successMsg = "Cloud sync complete.") {
-            repository.flushPendingSync(currentOwnerKey)
-        }
-    }
-
-    fun setCloudJournalSyncConsent(enabled: Boolean) {
-        if (currentOwnerKey == GUEST_OWNER_KEY) return
-        val msg = if (enabled) {
-            "Private journal cloud sync enabled."
-        } else {
-            "New journal entries will remain strictly on this device."
-        }
-        runMutation("Could not update journal sync setting", successMsg = msg) {
-            repository.setCloudJournalSyncConsent(currentOwnerKey, enabled, viewModelScope)
-        }
-    }
-
     fun deleteLocalData(onDone: () -> Unit = {}) {
         runMutation("Could not delete local data", successMsg = "Local device data deleted.", onSuccess = onDone) {
             repository.deleteLocalData(currentOwnerKey)
-        }
-    }
-
-    fun deleteAccountAndLocalData(onDone: () -> Unit = {}) {
-        runMutation("Could not delete cloud account data", onSuccess = onDone) {
-            repository.deleteAccountAndLocalData(currentOwnerKey)
         }
     }
 
@@ -294,13 +260,24 @@ class EmberViewModel(
     }
 
     fun saveLocalPin(pin: String) {
-        runMutation("Could not save local PIN", successMsg = "Local PIN saved on this device.") {
+        runMutation("Could not save local PIN", successMsg = "Local PIN saved and settings lock enabled.") {
+            val hadPinBefore = localSecurityStore.hasLocalPin(currentOwnerKey)
+            val encodedBefore = if (hadPinBefore) localSecurityStore.readRawPinRecord(currentOwnerKey) else null
             localSecurityStore.savePin(currentOwnerKey, pin)
-            repository.updateProtectSettings(
+            val updateResult = repository.updateProtectSettings(
                 ownerKey = currentOwnerKey,
-                biometricLockEnabled = true,
+                inAppSettingsLock = true,
+                biometricLockEnabled = null,
                 syncScope = viewModelScope
             )
+            if (updateResult.isFailure) {
+                if (encodedBefore != null) {
+                    runCatching { localSecurityStore.restoreRawPinRecord(currentOwnerKey, encodedBefore) }
+                } else {
+                    runCatching { localSecurityStore.clearPin(currentOwnerKey) }
+                }
+            }
+            updateResult
         }
     }
 

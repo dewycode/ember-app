@@ -14,7 +14,6 @@ import com.example.ui.components.EmberNavigationDrawerSheet
 import com.example.ui.components.EmberTopAppBar
 import com.example.ui.components.WillguardLockup
 import com.example.ui.components.WillguardSplashScreen
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.EmberTheme
@@ -132,36 +131,18 @@ class WillguardBrandKitTest {
     }
 
     @Test
-    fun authAndOnboardingScreensShowWillguardBrandCopy() {
-        composeRule.setContent {
-            EmberTheme(darkTheme = true) {
-                AuthScreen(
-                    onAuthSuccess = {},
-                    onContinueAsGuest = {},
-                    attemptSilentSignIn = false
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("WILLGUARD").assertIsDisplayed()
-        composeRule.onNodeWithText(WillguardDesignTokens.BRAND_ESSENCE).assertIsDisplayed()
-        composeRule.onNodeWithText(WillguardDesignTokens.BRAND_TAGLINE).assertIsDisplayed()
-    }
-
-    @Test
     fun onboardingAndDrawerRenderWillguardLockup() {
         composeRule.setContent {
             EmberTheme(darkTheme = true) {
                 OnboardingScreen(
-                    initialDisplayName = "",
                     isSaving = false,
-                    onComplete = { _, _ -> }
+                    onComplete = { _, _, _ -> }
                 )
             }
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("WILLGUARD").assertIsDisplayed()
-        composeRule.onNodeWithText("Steady self-control, built quietly.").assertIsDisplayed()
+        composeRule.onNodeWithText("Take control\nof your choices.").assertIsDisplayed()
     }
 
     @Test
@@ -179,6 +160,6 @@ class WillguardBrandKitTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("WILLGUARD").assertIsDisplayed()
-        composeRule.onNodeWithText("Alex (On this device)").assertIsDisplayed()
+        composeRule.onNodeWithText("Alex").assertIsDisplayed()
     }
 }

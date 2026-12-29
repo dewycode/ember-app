@@ -18,10 +18,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -31,28 +31,22 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.R
 import com.example.data.firebase.EmberRepository
-import com.example.data.firebase.FirebaseRuntimeConfig
-import com.example.data.firebase.FirestoreCloudGateway
-import com.example.data.firebase.UnavailableEmberCloudGateway
-import com.example.data.firebase.onGoogleSignInClicked
-import com.example.data.firebase.signOutUser
+import com.example.data.journal.JournalReminderNotifier
+import com.example.data.journal.WorkManagerJournalReminderScheduler
 import com.example.data.local.AndroidConnectivityMonitor
 import com.example.data.local.EmberDatabase
-import com.example.data.local.EmberMigrationEngine
 import com.example.data.local.GUEST_OWNER_KEY
 import com.example.data.model.AchievementSpec
-import com.example.data.model.MigrationPhase
 import com.example.data.model.SupportExerciseType
 import com.example.data.model.UiState
 import com.example.data.model.safeEnumValueOf
 import com.example.data.security.AndroidKeystoreFieldCipher
 import com.example.data.security.AppSessionStore
+import com.example.data.security.DeviceAuthCapability
 import com.example.data.security.DeviceAuthHelper
 import com.example.data.security.LocalSecurityStore
 import com.example.data.security.LockPolicy
-import com.example.data.security.PersistedSessionMode
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -65,16 +59,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.example.ui.components.EmberErrorState
-import com.example.ui.components.EmberLoadingState
 import com.example.ui.components.EmberNavigationDrawerSheet
 import com.example.ui.components.EmberTab
 import com.example.ui.components.EmberTopAppBar
 import com.example.ui.components.WillguardFloatingBottomBar
 import com.example.ui.components.WillguardHomeTopBar
+import com.example.ui.components.WillguardSplashScreen
 import com.example.ui.screens.AchievementDetailDialog
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ChallengesScreen
-import com.example.ui.screens.GuestMigrationScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.JournalScreen
 import com.example.ui.screens.JourneyScreen
@@ -97,9 +89,6 @@ import com.example.ui.theme.TodayAtmosphereBackground
 import com.example.ui.theme.WillguardBottomFadeMask
 import com.example.ui.viewmodel.EmberDashboardData
 import com.example.ui.viewmodel.EmberViewModel
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -116,7 +105,6 @@ import com.example.data.commitment.ProtectionSettingsIntents
 import com.example.data.commitment.ProtectionWorkScheduler
 import com.example.data.accountability.AccountabilityNotifier
 import com.example.data.accountability.AccountabilityRepository
-import com.example.data.accountability.FirestoreAccountabilityGateway
 import com.example.data.dns.KeywordShieldNotifier
 import com.example.data.model.AccountabilityMode
 import com.example.data.model.AccountabilityRequestStatus
@@ -131,238 +119,60 @@ import com.example.ui.screens.EmergencyRecoveryDialog
 import com.example.ui.screens.FriendApprovalRequestDialog
 import com.example.ui.screens.MyselfChallengeDialog
 import com.example.ui.screens.TimeDelayRequestDialog
+import com.example.data.backup.BackupFormatConstants
+import com.example.data.backup.BackupMetadataStore
+import com.example.data.backup.LocalBackupManager
+import com.example.data.onboarding.OnboardingPreferencesStore
+import com.example.ui.screens.BackupDialogsHost
 import com.example.ui.viewmodel.AccountabilityViewModel
+import com.example.ui.viewmodel.BackupViewModel
 import com.example.ui.viewmodel.CommitmentViewModel
 import com.example.ui.viewmodel.DnsProtectionViewModel
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 @Composable
 fun EmberAppRoot(
-    auth: FirebaseAuth? = null,
     pendingOpenRoute: String? = null,
     onPendingOpenRouteConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val scope = rememberCoroutineScope()
-    val resolvedAuth = remember(appContext, auth) {
-        auth ?: FirebaseRuntimeConfig.getFirebaseAuthOrNull(appContext)
-    }
-    val credentialManager = remember(context) {
-        runCatching { CredentialManager.create(context) }.getOrNull()
-    }
 
     val localDb = remember(appContext) { EmberDatabase.getInstance(appContext) }
     val sessionStore = remember(appContext) { AppSessionStore(appContext) }
     val localSecurityStore = remember(appContext) { LocalSecurityStore(appContext) }
+    val onboardingStore = remember(appContext) { OnboardingPreferencesStore(appContext) }
     val cipher = remember { AndroidKeystoreFieldCipher() }
     val connectivityMonitor = remember(appContext) { AndroidConnectivityMonitor(appContext) }
-    val firestore = remember(appContext, resolvedAuth) {
-        if (resolvedAuth != null) FirebaseRuntimeConfig.getFirestoreOrNull(appContext) else null
-    }
-    val cloudGateway = remember(firestore, resolvedAuth) {
-        if (firestore != null && resolvedAuth != null) {
-            FirestoreCloudGateway(firestore, resolvedAuth)
-        } else {
-            UnavailableEmberCloudGateway
-        }
-    }
-    val repository = remember(localDb, cloudGateway, cipher, localSecurityStore, sessionStore, connectivityMonitor) {
+    val reminderScheduler = remember(appContext) { WorkManagerJournalReminderScheduler(appContext) }
+    val repository = remember(localDb, cipher, localSecurityStore, sessionStore, connectivityMonitor, reminderScheduler) {
         EmberRepository(
             localDb = localDb,
-            cloudGateway = cloudGateway,
             cipher = cipher,
             localSecurityStore = localSecurityStore,
             sessionStore = sessionStore,
-            connectivityMonitor = connectivityMonitor
+            connectivityMonitor = connectivityMonitor,
+            reminderScheduler = reminderScheduler
         )
     }
-    val migrationEngine = remember(localDb, cloudGateway, cipher, localSecurityStore, sessionStore) {
-        EmberMigrationEngine(
-            db = localDb,
-            cloudGateway = cloudGateway,
-            cipher = cipher,
+
+    DisposableEffect(repository) {
+        onDispose { repository.close() }
+    }
+
+    // Launch directly into the local-first device sanctuary under GUEST_OWNER_KEY so
+    // all existing Room data stored on device is immediately preserved and accessible
+    // with zero login screen, account gate, or network requirement.
+    key(GUEST_OWNER_KEY) {
+        EmberSessionShell(
+            ownerKey = GUEST_OWNER_KEY,
+            initialDisplayName = "",
+            repository = repository,
             localSecurityStore = localSecurityStore,
-            sessionStore = sessionStore
+            onboardingStore = onboardingStore,
+            pendingOpenRoute = pendingOpenRoute,
+            onPendingOpenRouteConsumed = onPendingOpenRouteConsumed
         )
-    }
-
-    var currentUser by remember(resolvedAuth) { mutableStateOf(resolvedAuth?.currentUser) }
-    DisposableEffect(resolvedAuth) {
-        if (resolvedAuth == null) {
-            onDispose { }
-        } else {
-            val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-                currentUser = firebaseAuth.currentUser
-            }
-            resolvedAuth.addAuthStateListener(listener)
-            onDispose { resolvedAuth.removeAuthStateListener(listener) }
-        }
-    }
-
-    val persistedSessionMode by sessionStore.sessionMode.collectAsStateWithLifecycle(initialValue = null)
-    val migrationState by migrationEngine.uiState.collectAsStateWithLifecycle()
-
-    var hasGuestDataForAuth by remember { mutableStateOf(false) }
-    var migrationCheckCompleteForUid by remember { mutableStateOf<String?>(null) }
-    var suppressAutoSignIn by remember { mutableStateOf(false) }
-
-    LaunchedEffect(currentUser?.uid, persistedSessionMode) {
-        val user = currentUser
-        if (user == null) {
-            migrationCheckCompleteForUid = null
-            hasGuestDataForAuth = migrationEngine.hasUnmigratedGuestData()
-        } else {
-            val uid = user.uid
-            if (migrationCheckCompleteForUid != uid) {
-                migrationEngine.dismiss()
-                val needsMigration = migrationEngine.getResumableMigration(uid) != null ||
-                    migrationEngine.hasUnmigratedGuestData()
-                if (needsMigration) {
-                    migrationEngine.beginInspection(uid, user.email.orEmpty())
-                } else {
-                    sessionStore.setGuestMode(false)
-                }
-                migrationCheckCompleteForUid = uid
-            }
-        }
-    }
-
-    val user = currentUser
-    when {
-        persistedSessionMode == null -> {
-            EmberTheme {
-                com.example.ui.components.WillguardSplashScreen(statusMessage = "Opening WILLGUARD...")
-            }
-        }
-
-        user != null -> {
-            val uid = user.uid
-            if (migrationCheckCompleteForUid != uid) {
-                EmberTheme {
-                    Box(modifier = Modifier.fillMaxSize().background(EmberColors.Background)) {
-                        EmberLoadingState(message = "Checking account status...")
-                    }
-                }
-            } else if (
-                migrationState.phase != MigrationPhase.IDLE &&
-                migrationState.phase != MigrationPhase.COMPLETED
-            ) {
-                EmberTheme {
-                    GuestMigrationScreen(
-                        state = migrationState,
-                        onSelectStrategy = { migrationEngine.updateSelection(strategy = it) },
-                        onToggleIncludeJournal = { migrationEngine.updateSelection(includePrivateJournal = it) },
-                        onConfirmMigrate = {
-                            scope.launch {
-                                migrationEngine.executeMigration(
-                                    targetUid = uid,
-                                    strategy = migrationState.selectedStrategy,
-                                    includePrivateJournal = migrationState.includePrivateJournal
-                                )
-                            }
-                        },
-                        onCancelStayGuest = {
-                            scope.launch {
-                                suppressAutoSignIn = true
-                                migrationEngine.dismiss()
-                                sessionStore.setGuestMode(true)
-                                if (credentialManager != null) {
-                                    signOutUser(credentialManager, scope) {
-                                        currentUser = resolvedAuth?.currentUser
-                                    }
-                                } else {
-                                    resolvedAuth?.signOut()
-                                    currentUser = resolvedAuth?.currentUser
-                                }
-                            }
-                        }
-                    )
-                }
-            } else {
-                val defaultName = user.displayName?.split(" ")?.firstOrNull().orEmpty()
-                key(uid) {
-                    EmberSessionShell(
-                        ownerKey = uid,
-                        initialDisplayName = defaultName,
-                        repository = repository,
-                        localSecurityStore = localSecurityStore,
-                        onConnectGoogle = {},
-                        onExitGuestToWelcome = {},
-                        onSignOut = {
-                            scope.launch {
-                                suppressAutoSignIn = true
-                                sessionStore.setGuestMode(false)
-                                if (credentialManager != null) {
-                                    signOutUser(credentialManager, scope) {
-                                        currentUser = resolvedAuth?.currentUser
-                                    }
-                                } else {
-                                    resolvedAuth?.signOut()
-                                    currentUser = resolvedAuth?.currentUser
-                                }
-                            }
-                        },
-                        pendingOpenRoute = pendingOpenRoute,
-                        onPendingOpenRouteConsumed = onPendingOpenRouteConsumed
-                    )
-                }
-            }
-        }
-
-        persistedSessionMode == PersistedSessionMode.GUEST -> {
-            key(GUEST_OWNER_KEY) {
-                EmberSessionShell(
-                    ownerKey = GUEST_OWNER_KEY,
-                    initialDisplayName = "",
-                    repository = repository,
-                    localSecurityStore = localSecurityStore,
-                    onConnectGoogle = { onError ->
-                        if (resolvedAuth == null || credentialManager == null || !FirebaseRuntimeConfig.isGoogleSignInAvailable(appContext)) {
-                            onError("Google Sign-In is unavailable in this build because Firebase is not configured.")
-                        } else {
-                            onGoogleSignInClicked(
-                                context = context,
-                                credentialManager = credentialManager,
-                                onAuthSuccess = {
-                                    currentUser = resolvedAuth.currentUser
-                                },
-                                onAuthError = onError,
-                                scope = scope
-                            )
-                        }
-                    },
-                    onExitGuestToWelcome = {
-                        scope.launch {
-                            suppressAutoSignIn = true
-                            sessionStore.setGuestMode(false)
-                        }
-                    },
-                    onSignOut = {
-                        scope.launch {
-                            suppressAutoSignIn = true
-                            sessionStore.setGuestMode(false)
-                        }
-                    },
-                    pendingOpenRoute = pendingOpenRoute,
-                    onPendingOpenRouteConsumed = onPendingOpenRouteConsumed
-                )
-            }
-        }
-
-        else -> {
-            EmberTheme {
-                AuthScreen(
-                    onAuthSuccess = { currentUser = resolvedAuth?.currentUser },
-                    onContinueAsGuest = {
-                        scope.launch { sessionStore.setGuestMode(true) }
-                    },
-                    hasExistingGuestData = hasGuestDataForAuth,
-                    attemptSilentSignIn = !suppressAutoSignIn && !hasGuestDataForAuth && resolvedAuth != null
-                )
-            }
-        }
     }
 }
 
@@ -372,13 +182,13 @@ private fun EmberSessionShell(
     initialDisplayName: String,
     repository: EmberRepository,
     localSecurityStore: LocalSecurityStore,
-    onConnectGoogle: (onError: (String) -> Unit) -> Unit,
-    onExitGuestToWelcome: () -> Unit,
-    onSignOut: () -> Unit,
+    onboardingStore: OnboardingPreferencesStore,
     pendingOpenRoute: String? = null,
     onPendingOpenRouteConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val appContext = context.applicationContext
+    val scope = rememberCoroutineScope()
     val viewModel: EmberViewModel = viewModel(
         key = ownerKey,
         factory = viewModelFactory {
@@ -394,26 +204,25 @@ private fun EmberSessionShell(
     )
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val onboardingPrefs by onboardingStore.preferences.collectAsStateWithLifecycle(initialValue = null)
+    val dnsConfigEntity by remember(appContext) {
+        EmberDatabase.getInstance(appContext).dnsProtectionConfigDao().observeConfig()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    var showOnboardingRevisit by rememberSaveable { mutableStateOf(false) }
+
     val hasLocalPin by viewModel.hasLocalPin.collectAsStateWithLifecycle()
-    val canUseDeviceAuth = remember(context) { DeviceAuthHelper.canUseDeviceAuthentication(context) }
+    var deviceAuthCapability by remember(context) { mutableStateOf(DeviceAuthHelper.probeCapability(context)) }
+    val canUseDeviceAuth = deviceAuthCapability.canAuthenticate
     val nowMs by viewModel.nowMillis.collectAsStateWithLifecycle()
     val actionMessage by viewModel.actionMessage.collectAsStateWithLifecycle()
     val isMutating by viewModel.isMutating.collectAsStateWithLifecycle()
 
     val reducedMotion = (uiState as? UiState.Success)?.data?.profile?.reducedMotion ?: false
 
-    EmberTheme(reducedMotion = reducedMotion) {
+    EmberTheme(darkTheme = true, reducedMotion = reducedMotion) {
         when (val state = uiState) {
             is UiState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize().background(EmberColors.Background)) {
-                    EmberLoadingState(
-                        message = if (ownerKey == GUEST_OWNER_KEY) {
-                            "Preparing your device sanctuary..."
-                        } else {
-                            "Syncing your sanctuary..."
-                        }
-                    )
-                }
+                WillguardSplashScreen(statusMessage = "Opening WILLGUARD...")
             }
             is UiState.Error -> {
                 Box(modifier = Modifier.fillMaxSize().background(EmberColors.Background)) {
@@ -424,40 +233,85 @@ private fun EmberSessionShell(
                 }
             }
             is UiState.Success -> {
-                val data = state.data
-                val streakDays = EmberViewModel.computeStreak(data.profile.streakStartedAtMs, nowMs).days
-                LaunchedEffect(streakDays) {
-                    if (streakDays >= 1L) {
-                        viewModel.syncStreakAchievements(streakDays, data.profile.unlockedAchievementIds)
-                    }
-                }
-
-                if (!data.profile.onboardingCompleted) {
-                    OnboardingScreen(
-                        initialDisplayName = data.profile.displayName.ifBlank { initialDisplayName },
-                        isSaving = isMutating,
-                        onComplete = { startNow, name ->
-                            viewModel.completeOnboarding(startNow, name, data.profile.streakStartedAtMs)
-                        }
-                    )
+                val prefs = onboardingPrefs
+                if (prefs == null) {
+                    WillguardSplashScreen(statusMessage = "Opening WILLGUARD...")
                 } else {
-                    MainEmberNavigator(
-                        data = data,
-                        nowMs = nowMs,
-                        hasLocalPin = hasLocalPin,
-                        canUseDeviceAuth = canUseDeviceAuth,
-                        actionMessage = actionMessage,
-                        onClearMessage = { viewModel.clearMessage() },
-                        viewModel = viewModel,
-                        onConnectGoogle = onConnectGoogle,
-                        onExitGuestToWelcome = onExitGuestToWelcome,
-                        onSignOut = {
-                            viewModel.stopSync()
-                            onSignOut()
-                        },
-                        pendingOpenRoute = pendingOpenRoute,
-                        onPendingOpenRouteConsumed = onPendingOpenRouteConsumed
-                    )
+                    val data = state.data
+                    val streakDays = EmberViewModel.computeStreak(data.profile.streakStartedAtMs, nowMs).days
+                    LaunchedEffect(streakDays) {
+                        if (streakDays >= 1L) {
+                            viewModel.syncStreakAchievements(streakDays, data.profile.unlockedAchievementIds)
+                        }
+                    }
+
+                    val isFirstRunPending = !data.profile.onboardingCompleted && !prefs.completed
+                    val isRevisitMode = showOnboardingRevisit && !isFirstRunPending
+
+                    if (isFirstRunPending || showOnboardingRevisit) {
+                        OnboardingScreen(
+                            initialIntention = prefs.personalIntention,
+                            initialStartingFocus = prefs.startingFocus,
+                            initialStep = if (isRevisitMode) 0 else prefs.currentStep,
+                            isRevisit = isRevisitMode,
+                            isSaving = isMutating,
+                            reducedMotion = reducedMotion,
+                            privateDnsConfirmedAtMs = dnsConfigEntity?.privateDnsConfirmedAtMs ?: 0L,
+                            onStepChanged = { step ->
+                                if (!isRevisitMode) {
+                                    scope.launch { onboardingStore.saveCurrentStep(step) }
+                                }
+                            },
+                            onSaveIntention = { intention, focus ->
+                                scope.launch { onboardingStore.saveIntentionAndFocus(intention, focus) }
+                            },
+                            onPrivateDnsSetupOpened = {
+                                scope.launch { onboardingStore.markPrivateDnsSetupOpened() }
+                            },
+                            onComplete = { skipped, intention, focus ->
+                                if (isRevisitMode) {
+                                    if (!skipped) {
+                                        scope.launch {
+                                            onboardingStore.saveIntentionAndFocus(intention, focus)
+                                        }
+                                    }
+                                    showOnboardingRevisit = false
+                                } else {
+                                    scope.launch {
+                                        onboardingStore.markCompleted(
+                                            skipped = skipped,
+                                            intention = if (skipped) null else intention,
+                                            startingFocus = if (skipped) null else focus
+                                        )
+                                    }
+                                    viewModel.completeOnboarding(
+                                        startStreakNow = false,
+                                        displayName = null,
+                                        currentStreakStartedAtMs = data.profile.streakStartedAtMs
+                                    )
+                                }
+                            },
+                            onDismissRevisit = { showOnboardingRevisit = false }
+                        )
+                    } else {
+                        MainEmberNavigator(
+                            data = data,
+                            nowMs = nowMs,
+                            hasLocalPin = hasLocalPin,
+                            canUseDeviceAuth = canUseDeviceAuth,
+                            deviceAuthCapability = deviceAuthCapability,
+                            onRefreshDeviceAuthCapability = {
+                                deviceAuthCapability = DeviceAuthHelper.probeCapability(context)
+                            },
+                            actionMessage = actionMessage,
+                            onClearMessage = { viewModel.clearMessage() },
+                            viewModel = viewModel,
+                            onboardingStore = onboardingStore,
+                            onRevisitOnboarding = { showOnboardingRevisit = true },
+                            pendingOpenRoute = pendingOpenRoute,
+                            onPendingOpenRouteConsumed = onPendingOpenRouteConsumed
+                        )
+                    }
                 }
             }
         }
@@ -470,12 +324,13 @@ private fun MainEmberNavigator(
     nowMs: Long,
     hasLocalPin: Boolean,
     canUseDeviceAuth: Boolean,
+    deviceAuthCapability: DeviceAuthCapability,
+    onRefreshDeviceAuthCapability: () -> Unit,
     actionMessage: String?,
     onClearMessage: () -> Unit,
     viewModel: EmberViewModel,
-    onConnectGoogle: (onError: (String) -> Unit) -> Unit,
-    onExitGuestToWelcome: () -> Unit,
-    onSignOut: () -> Unit,
+    onboardingStore: OnboardingPreferencesStore,
+    onRevisitOnboarding: () -> Unit = {},
     pendingOpenRoute: String? = null,
     onPendingOpenRouteConsumed: () -> Unit = {}
 ) {
@@ -504,19 +359,12 @@ private fun MainEmberNavigator(
     val dnsDashboard by dnsViewModel.dashboard.collectAsStateWithLifecycle()
     val dnsMessage by dnsViewModel.message.collectAsStateWithLifecycle()
 
-    val accountabilityKey = if (data.isGuest) "acc_guest" else "acc_${data.profile.userId}"
-    val accountabilityRepository = remember(appContext, accountabilityKey, data.isGuest) {
+    val accountabilityKey = "acc_local"
+    val accountabilityRepository = remember(appContext, accountabilityKey) {
         val db = EmberDatabase.getInstance(appContext)
-        val remoteGateway = if (data.isGuest) {
-            null
-        } else {
-            val fs = FirebaseRuntimeConfig.getFirestoreOrNull(appContext)
-            val fa = FirebaseRuntimeConfig.getFirebaseAuthOrNull(appContext)
-            if (fs != null && fa != null) FirestoreAccountabilityGateway(fs, fa) else null
-        }
         AccountabilityRepository(
             localStore = db,
-            remoteGateway = remoteGateway,
+            remoteGateway = null,
             accessibilityProbeProvider = { AccountabilityRepository.probeAccessibility(appContext) }
         )
     }
@@ -529,6 +377,60 @@ private fun MainEmberNavigator(
     val accountabilityDashboard by accountabilityViewModel.dashboard.collectAsStateWithLifecycle()
     val accountabilityMessage by accountabilityViewModel.message.collectAsStateWithLifecycle()
     val activeChallenge by accountabilityViewModel.activeChallenge.collectAsStateWithLifecycle()
+
+    val backupMetadataStore = remember(appContext) { BackupMetadataStore(appContext) }
+    val localBackupManager = remember(appContext, backupMetadataStore, onboardingStore) {
+        LocalBackupManager(
+            database = EmberDatabase.getInstance(appContext),
+            cipher = AndroidKeystoreFieldCipher(),
+            localSecurityStore = LocalSecurityStore(appContext),
+            sessionStore = AppSessionStore(appContext),
+            backupMetadataStore = backupMetadataStore,
+            onboardingStore = onboardingStore,
+            onStopRuntimeServices = { LocalBackupManager.stopAndroidRuntimeServices(appContext) }
+        )
+    }
+    val backupViewModel: BackupViewModel = viewModel(
+        key = "local_backup",
+        factory = viewModelFactory {
+            initializer {
+                BackupViewModel(
+                    backupManager = localBackupManager,
+                    metadataStore = backupMetadataStore,
+                    ownerKey = GUEST_OWNER_KEY
+                )
+            }
+        }
+    )
+    val lastBackupInfo by backupViewModel.lastBackupInfo.collectAsStateWithLifecycle()
+    val backupDialogState by backupViewModel.dialogState.collectAsStateWithLifecycle()
+    val appVersionName = remember(appContext) {
+        runCatching {
+            appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName ?: "1.0"
+        }.getOrDefault("1.0")
+    }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(BackupFormatConstants.MIME_TYPE)
+    ) { uri ->
+        if (uri != null) {
+            backupViewModel.performExportToUri(
+                context = appContext,
+                uri = uri,
+                appVersionName = appVersionName
+            )
+        } else {
+            backupViewModel.clearPendingExportPassword()
+        }
+    }
+
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            backupViewModel.inspectSelectedBackupFile(appContext, uri)
+        }
+    }
 
     val vpnPrepareLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -586,6 +488,7 @@ private fun MainEmberNavigator(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                onRefreshDeviceAuthCapability()
                 commitmentViewModel.refreshPermissions(source = "app_resume")
                 dnsViewModel.refresh()
                 accountabilityViewModel.refresh()
@@ -607,6 +510,14 @@ private fun MainEmberNavigator(
             }
             AccountabilityNotifier.ROUTE_ACCOUNTABILITY -> {
                 navController.navigate("accountability") { launchSingleTop = true }
+                onPendingOpenRouteConsumed()
+            }
+            JournalReminderNotifier.ROUTE_JOURNAL -> {
+                navController.navigate(EmberTab.JOURNAL.route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
                 onPendingOpenRouteConsumed()
             }
         }
@@ -691,12 +602,6 @@ private fun MainEmberNavigator(
         else -> "WILLGUARD"
     }
 
-    fun triggerConnectGoogle() {
-        onConnectGoogle { err ->
-            scope.launch { snackbarHostState.showSnackbar(err) }
-        }
-    }
-
     fun requestResetFlow() {
         val hasActiveLock = LockPolicy.hasActiveLock(
             inAppSettingsLock = data.profile.inAppSettingsLock,
@@ -769,14 +674,8 @@ private fun MainEmberNavigator(
                         launchSingleTop = true
                     }
                 },
-                onConnectGoogle = {
-                    scope.launch { drawerState.close() }
-                    triggerConnectGoogle()
-                },
-                onSignOut = {
-                    scope.launch { drawerState.close() }
-                    onSignOut()
-                }
+                onConnectGoogle = {},
+                onSignOut = {}
             )
         }
     ) {
@@ -898,6 +797,7 @@ private fun MainEmberNavigator(
                         nowMs = nowMs,
                         hasLocalPin = hasLocalPin,
                         canUseDeviceAuth = canUseDeviceAuth,
+                        deviceAuthCapability = deviceAuthCapability,
                         onUpdateProtectMode = { targetMode ->
                             val isDowngrade = targetMode.ordinal < data.profile.protectModeEnum.ordinal
                             if (isDowngrade) {
@@ -949,7 +849,7 @@ private fun MainEmberNavigator(
                         userDisplayName = data.profile.displayName,
                         activeChallenge = activeChallenge,
                         onBack = { navController.popBackStack() },
-                        onConnectGoogle = { triggerConnectGoogle() },
+                        onConnectGoogle = {},
                         onSelectMode = { accountabilityViewModel.setMode(it) },
                         onToggleProtectedFeature = { feature, enabled ->
                             accountabilityViewModel.toggleProtectedFeature(feature, enabled)
@@ -1294,23 +1194,25 @@ private fun MainEmberNavigator(
                             viewModel.updatePreferences(name, reduced)
                         },
                         onRequestResetStreak = { requestResetFlow() },
-                        onConnectGoogle = { triggerConnectGoogle() },
-                        onExitGuestToWelcome = onExitGuestToWelcome,
-                        onSyncNow = { viewModel.syncNow() },
-                        onToggleJournalCloudSync = { viewModel.setCloudJournalSyncConsent(it) },
+                        lastBackupInfo = lastBackupInfo,
+                        onExportBackup = { backupViewModel.openExportPasswordDialog() },
+                        onRestoreBackup = {
+                            restoreBackupLauncher.launch(arrayOf(BackupFormatConstants.MIME_TYPE, "*/*"))
+                        },
                         onDeleteLocalData = {
-                            viewModel.deleteLocalData {
-                                if (!data.isGuest) {
-                                    onSignOut()
+                            backupViewModel.deleteAllLocalData(
+                                onDeleted = {
+                                    commitmentViewModel.refreshPermissions(source = "local_wipe")
+                                    dnsViewModel.refresh()
+                                    accountabilityViewModel.refresh()
+                                },
+                                onError = { msg ->
+                                    scope.launch { snackbarHostState.showSnackbar(msg) }
                                 }
-                            }
+                            )
                         },
-                        onDeleteAccountAndCloudData = {
-                            viewModel.deleteAccountAndLocalData {
-                                onSignOut()
-                            }
-                        },
-                        onSignOut = onSignOut
+                        onRevisitOnboarding = onRevisitOnboarding,
+                        onSignOut = {}
                     )
                 }
 
@@ -1489,4 +1391,33 @@ private fun MainEmberNavigator(
             onDismiss = { showGlobalEmergencyRecovery = false }
         )
     }
+
+    BackupDialogsHost(
+        state = backupDialogState,
+        onDismiss = { backupViewModel.dismissDialog() },
+        onExportPasswordConfirmed = { password ->
+            backupViewModel.stageExportPassword(password)
+            exportBackupLauncher.launch(LocalBackupManager.suggestedFileName())
+        },
+        onUnlockBackup = { prompt, password ->
+            backupViewModel.unlockAndValidateBackup(
+                context = appContext,
+                uri = prompt.uri,
+                fileName = prompt.fileName,
+                header = prompt.header,
+                password = password
+            )
+        },
+        onConfirmRestore = { preview ->
+            backupViewModel.confirmAndRestore(
+                validated = preview.validated,
+                fileName = preview.fileName,
+                onRestored = {
+                    commitmentViewModel.refreshPermissions(source = "backup_restore")
+                    dnsViewModel.refresh()
+                    accountabilityViewModel.refresh()
+                }
+            )
+        }
+    )
 }

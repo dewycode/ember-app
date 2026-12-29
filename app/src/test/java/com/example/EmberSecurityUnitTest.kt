@@ -2,7 +2,6 @@ package com.example
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.data.firebase.EmberRepository
-import com.example.data.model.UserProfile
 import com.example.data.security.LocalSecurityStore
 import com.example.data.security.LockPolicy
 import com.example.data.security.PinHashUtil
@@ -121,23 +120,6 @@ class EmberSecurityUnitTest {
                 canUseDeviceAuth = false
             )
         )
-    }
-
-    @Test
-    fun userProfileCreateMapOmitsPinHashAndSanitizesCatalogIds() {
-        val profile = UserProfile(
-            userId = "uid_123",
-            displayName = "Alex",
-            completedLessonIds = listOf("lesson_urge_surfing", "invalid_lesson_id", "lesson_urge_surfing"),
-            completedMeditationIds = listOf("med_anchor_breath", "invalid_med"),
-            unlockedAchievementIds = listOf("first_24h", "bogus_achievement")
-        )
-        val createMap = profile.toCreateMap("uid_123")
-
-        assertFalse("pinHash must never be written to Firestore", createMap.containsKey("pinHash"))
-        assertEquals(listOf("lesson_urge_surfing"), createMap["completedLessonIds"])
-        assertEquals(listOf("med_anchor_breath"), createMap["completedMeditationIds"])
-        assertEquals(listOf("first_24h"), createMap["unlockedAchievementIds"])
     }
 
     @Test

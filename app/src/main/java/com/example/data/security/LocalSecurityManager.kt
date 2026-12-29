@@ -58,6 +58,10 @@ class AppSessionStore internal constructor(
             prefs[modeKey] = if (enabled) PersistedSessionMode.GUEST.name else PersistedSessionMode.NONE.name
         }
     }
+
+    suspend fun clear() {
+        dataStore.edit { prefs -> prefs.clear() }
+    }
 }
 
 /**
@@ -240,6 +244,25 @@ class LocalSecurityStore internal constructor(
             prefs.remove(key)
         }
     }
+
+    internal suspend fun readRawPinRecord(uid: String): String? {
+        if (uid.isBlank()) return null
+        return dataStore.data.first()[pinKey(uid)]
+    }
+
+    internal suspend fun restoreRawPinRecord(uid: String, encodedRecord: String) {
+        if (uid.isBlank() || encodedRecord.isBlank()) return
+        val key = pinKey(uid)
+        dataStore.edit { prefs ->
+            prefs[key] = encodedRecord
+        }
+    }
+
+    suspend fun clearAll() {
+        dataStore.edit { prefs ->
+            prefs.clear()
+        }
+    }
 }
 
 /**
@@ -263,16 +286,65 @@ object LockPolicy {
     ): Boolean = biometricLockEnabled && canUseDeviceAuth
 }
 
+enum class DeviceAuthCapability {
+    BIOMETRIC_READY,
+    BIOMETRIC_UNENROLLED,
+    DEVICE_CREDENTIAL_ONLY,
+    UNAVAILABLE;
+
+    val canAuthenticate: Boolean
+        get() = this == BIOMETRIC_READY || this == DEVICE_CREDENTIAL_ONLY
+
+    val hasEnrolledBiometric: Boolean
+        get() = this == BIOMETRIC_READY
+}
+
 object DeviceAuthHelper {
     private const val ALLOWED_AUTHENTICATORS =
         BiometricManager.Authenticators.BIOMETRIC_WEAK or
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
-    fun canUseDeviceAuthentication(context: Context): Boolean {
+    private const val BIOMETRIC_ONLY_AUTHENTICATORS =
+        BiometricManager.Authenticators.BIOMETRIC_WEAK
+
+    private const val DEVICE_CREDENTIAL_ONLY_AUTHENTICATORS =
+        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    fun resolveCapability(
+        biometricResult: Int,
+        deviceCredentialResult: Int
+    ): DeviceAuthCapability = when {
+        biometricResult == BiometricManager.BIOMETRIC_SUCCESS ->
+            DeviceAuthCapability.BIOMETRIC_READY
+        deviceCredentialResult == BiometricManager.BIOMETRIC_SUCCESS ->
+            DeviceAuthCapability.DEVICE_CREDENTIAL_ONLY
+        biometricResult == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
+            DeviceAuthCapability.BIOMETRIC_UNENROLLED
+        else ->
+            DeviceAuthCapability.UNAVAILABLE
+    }
+
+    fun probeCapability(context: Context): DeviceAuthCapability {
         return runCatching {
-            BiometricManager.from(context).canAuthenticate(ALLOWED_AUTHENTICATORS) ==
+            val manager = BiometricManager.from(context)
+            val biometricResult = manager.canAuthenticate(BIOMETRIC_ONLY_AUTHENTICATORS)
+            val deviceCredentialResult = manager.canAuthenticate(DEVICE_CREDENTIAL_ONLY_AUTHENTICATORS)
+            resolveCapability(biometricResult, deviceCredentialResult)
+        }.getOrDefault(DeviceAuthCapability.UNAVAILABLE)
+    }
+
+    fun canUseBiometrics(context: Context): Boolean =
+        probeCapability(context) == DeviceAuthCapability.BIOMETRIC_READY
+
+    fun canUseDeviceCredential(context: Context): Boolean {
+        return runCatching {
+            BiometricManager.from(context).canAuthenticate(DEVICE_CREDENTIAL_ONLY_AUTHENTICATORS) ==
                 BiometricManager.BIOMETRIC_SUCCESS
         }.getOrDefault(false)
+    }
+
+    fun canUseDeviceAuthentication(context: Context): Boolean {
+        return probeCapability(context).canAuthenticate
     }
 
     fun authenticateWithDeviceCredential(

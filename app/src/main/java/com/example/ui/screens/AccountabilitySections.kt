@@ -179,7 +179,7 @@ fun FriendModeSection(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Uses signed-in Google verification and single-use SHA-256 hashed invite tokens. Your partner never sees browsing activity, keywords, or Telegram content.",
+            text = "Remote partner approvals require a cloud account service and are not active in this local-first build.",
             style = MaterialTheme.typography.bodySmall,
             color = EmberColors.SecondaryText
         )
@@ -194,19 +194,14 @@ fun FriendModeSection(
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Sign in with Google required for Friend Mode",
+                        text = "Unavailable in local-first mode",
                         style = MaterialTheme.typography.titleSmall,
                         color = EmberColors.WarnText
                     )
                     Text(
-                        text = "Friend Mode needs verified accounts so only your chosen partner can approve requests. Guest Mode continues to support Myself Mode and 24-hour Time Delay Mode offline.",
+                        text = "Because WILLGUARD runs without accounts or a cloud database, Myself Mode (typing challenge) and 24-hour Time Delay Mode are the active offline options.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EmberColors.SecondaryText
-                    )
-                    EmberPrimaryButton(
-                        text = "Sign in with Google",
-                        onClick = onConnectGoogle,
-                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -457,7 +452,7 @@ fun MyselfModeSection(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Uses readable characters (excluding 0/O and 1/I/l). Works offline and in Guest Mode. This is a deliberate pause step, not a cryptographic lock.",
+            text = "Uses readable characters (excluding 0/O and 1/I/l). Works completely offline on this device. This is a deliberate pause step, not a cryptographic lock.",
             style = MaterialTheme.typography.bodySmall,
             color = EmberColors.SecondaryText
         )

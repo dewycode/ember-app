@@ -12,8 +12,8 @@ import com.example.data.model.StreakRun
 import com.example.data.model.SupportSession
 import com.example.data.model.UserProfile
 import com.example.data.model.WebsiteProtectionStatus
+import com.example.data.model.LocalTimestamp
 import com.example.data.security.FieldCipher
-import com.google.firebase.Timestamp
 import java.util.Date
 
 const val GUEST_OWNER_KEY = "local_guest"
@@ -256,10 +256,10 @@ object LocalJsonListCodec {
     }
 }
 
-fun Long.toFirebaseTimestampOrNull(): Timestamp? =
-    if (this > 0L) Timestamp(Date(this)) else null
+fun Long.toLocalTimestampOrNull(): LocalTimestamp? =
+    if (this > 0L) LocalTimestamp(Date(this)) else null
 
-fun Timestamp?.toEpochMs(fallback: Long = System.currentTimeMillis()): Long =
+fun LocalTimestamp?.toEpochMs(fallback: Long = System.currentTimeMillis()): Long =
     this?.toDate()?.time ?: fallback
 
 fun LocalProfileEntity.toDomain(): UserProfile = UserProfile(
@@ -278,8 +278,8 @@ fun LocalProfileEntity.toDomain(): UserProfile = UserProfile(
     completedLessonIds = LocalJsonListCodec.decode(completedLessonIdsJson).filter { it in EmberCatalog.lessonIdSet },
     completedMeditationIds = LocalJsonListCodec.decode(completedMeditationIdsJson).filter { it in EmberCatalog.meditationIdSet },
     unlockedAchievementIds = LocalJsonListCodec.decode(unlockedAchievementIdsJson).filter { it in EmberCatalog.achievementIdSet },
-    createdAt = createdAtMs.toFirebaseTimestampOrNull(),
-    updatedAt = updatedAtMs.toFirebaseTimestampOrNull()
+    createdAt = createdAtMs.toLocalTimestampOrNull(),
+    updatedAt = updatedAtMs.toLocalTimestampOrNull()
 )
 
 fun UserProfile.toLocalEntity(
@@ -324,8 +324,8 @@ fun LocalHabitDayEntity.toDomain(): HabitDay = HabitDay(
     learningMinutes = learningMinutes,
     mindfulnessMinutes = mindfulnessMinutes,
     trackedClean = trackedClean,
-    createdAt = createdAtMs.toFirebaseTimestampOrNull(),
-    updatedAt = updatedAtMs.toFirebaseTimestampOrNull()
+    createdAt = createdAtMs.toLocalTimestampOrNull(),
+    updatedAt = updatedAtMs.toLocalTimestampOrNull()
 )
 
 fun HabitDay.toLocalEntity(
@@ -349,16 +349,20 @@ fun HabitDay.toLocalEntity(
     localOnly = localOnly
 )
 
-fun LocalStreakRunEntity.toDomain(cipher: FieldCipher): StreakRun = StreakRun(
-    id = id,
-    userId = ownerKey,
-    startedAtMs = startedAtMs,
-    endedAtMs = endedAtMs,
-    durationSeconds = durationSeconds,
-    reflectionNote = cipher.decrypt(reflectionNote),
-    createdAt = createdAtMs.toFirebaseTimestampOrNull(),
-    updatedAt = updatedAtMs.toFirebaseTimestampOrNull()
-)
+fun LocalStreakRunEntity.toDomain(cipher: FieldCipher): StreakRun {
+    val noteRes = cipher.decryptWithStatus(reflectionNote)
+    return StreakRun(
+        id = id,
+        userId = ownerKey,
+        startedAtMs = startedAtMs,
+        endedAtMs = endedAtMs,
+        durationSeconds = durationSeconds,
+        reflectionNote = (noteRes as? com.example.data.security.DecryptionResult.Success)?.value.orEmpty(),
+        createdAt = createdAtMs.toLocalTimestampOrNull(),
+        updatedAt = updatedAtMs.toLocalTimestampOrNull(),
+        isDecryptionError = noteRes is com.example.data.security.DecryptionResult.Error
+    )
+}
 
 fun StreakRun.toLocalEntity(
     ownerKey: String,
@@ -379,20 +383,31 @@ fun StreakRun.toLocalEntity(
     localOnly = localOnly
 )
 
-fun LocalJournalEntryEntity.toDomain(cipher: FieldCipher): JournalEntry = JournalEntry(
-    id = id,
-    userId = ownerKey,
-    section = section,
-    title = cipher.decrypt(title),
-    body = cipher.decrypt(body),
-    mood = cipher.decrypt(mood),
-    taskCompleted = taskCompleted,
-    scheduledDateKey = scheduledDateKey,
-    dueTimeLabel = cipher.decrypt(dueTimeLabel),
-    reminderMinutesBefore = reminderMinutesBefore,
-    createdAt = createdAtMs.toFirebaseTimestampOrNull(),
-    updatedAt = updatedAtMs.toFirebaseTimestampOrNull()
-)
+fun LocalJournalEntryEntity.toDomain(cipher: FieldCipher): JournalEntry {
+    val titleRes = cipher.decryptWithStatus(title)
+    val bodyRes = cipher.decryptWithStatus(body)
+    val moodRes = cipher.decryptWithStatus(mood)
+    val timeRes = cipher.decryptWithStatus(dueTimeLabel)
+    val failed = titleRes is com.example.data.security.DecryptionResult.Error ||
+        bodyRes is com.example.data.security.DecryptionResult.Error ||
+        moodRes is com.example.data.security.DecryptionResult.Error ||
+        timeRes is com.example.data.security.DecryptionResult.Error
+    return JournalEntry(
+        id = id,
+        userId = ownerKey,
+        section = section,
+        title = (titleRes as? com.example.data.security.DecryptionResult.Success)?.value.orEmpty(),
+        body = (bodyRes as? com.example.data.security.DecryptionResult.Success)?.value.orEmpty(),
+        mood = (moodRes as? com.example.data.security.DecryptionResult.Success)?.value.orEmpty(),
+        taskCompleted = taskCompleted,
+        scheduledDateKey = scheduledDateKey,
+        dueTimeLabel = (timeRes as? com.example.data.security.DecryptionResult.Success)?.value.orEmpty(),
+        reminderMinutesBefore = reminderMinutesBefore,
+        createdAt = createdAtMs.toLocalTimestampOrNull(),
+        updatedAt = updatedAtMs.toLocalTimestampOrNull(),
+        isDecryptionError = failed
+    )
+}
 
 fun JournalEntry.toLocalEntity(
     ownerKey: String,
@@ -417,18 +432,22 @@ fun JournalEntry.toLocalEntity(
     localOnly = localOnly
 )
 
-fun LocalSupportSessionEntity.toDomain(cipher: FieldCipher): SupportSession = SupportSession(
-    id = id,
-    userId = ownerKey,
-    exerciseType = exerciseType,
-    durationSeconds = durationSeconds,
-    score = score,
-    outcomeNote = cipher.decrypt(outcomeNote),
-    urgeIntensityBefore = urgeIntensityBefore,
-    urgeIntensityAfter = urgeIntensityAfter,
-    createdAt = createdAtMs.toFirebaseTimestampOrNull(),
-    updatedAt = updatedAtMs.toFirebaseTimestampOrNull()
-)
+fun LocalSupportSessionEntity.toDomain(cipher: FieldCipher): SupportSession {
+    val noteRes = cipher.decryptWithStatus(outcomeNote)
+    return SupportSession(
+        id = id,
+        userId = ownerKey,
+        exerciseType = exerciseType,
+        durationSeconds = durationSeconds,
+        score = score,
+        outcomeNote = (noteRes as? com.example.data.security.DecryptionResult.Success)?.value.orEmpty(),
+        urgeIntensityBefore = urgeIntensityBefore,
+        urgeIntensityAfter = urgeIntensityAfter,
+        createdAt = createdAtMs.toLocalTimestampOrNull(),
+        updatedAt = updatedAtMs.toLocalTimestampOrNull(),
+        isDecryptionError = noteRes is com.example.data.security.DecryptionResult.Error
+    )
+}
 
 fun SupportSession.toLocalEntity(
     ownerKey: String,
@@ -459,8 +478,8 @@ fun LocalChallengeEntity.toDomain(): Challenge = Challenge(
     targetDays = targetDays,
     completedDays = completedDays,
     status = status,
-    createdAt = createdAtMs.toFirebaseTimestampOrNull(),
-    updatedAt = updatedAtMs.toFirebaseTimestampOrNull()
+    createdAt = createdAtMs.toLocalTimestampOrNull(),
+    updatedAt = updatedAtMs.toLocalTimestampOrNull()
 )
 
 fun Challenge.toLocalEntity(

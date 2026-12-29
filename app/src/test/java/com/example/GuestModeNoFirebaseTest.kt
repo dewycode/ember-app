@@ -2,30 +2,33 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.firebase.FirebaseRuntimeConfig
-import com.example.data.firebase.UnavailableEmberCloudGateway
-import com.example.data.model.UserProfile
-import com.example.ui.screens.AuthScreen
-import com.example.ui.theme.EmberTheme
+import com.example.data.firebase.EmberRepository
+import com.example.data.local.AndroidConnectivityMonitor
+import com.example.data.local.EmberDatabase
+import com.example.data.local.GUEST_OWNER_KEY
+import com.example.data.model.HabitType
+import com.example.data.model.JournalSection
+import com.example.data.model.LocalTimestamp
+import com.example.data.security.AppSessionStore
+import com.example.data.security.LocalSecurityStore
+import com.example.data.security.SoftwareAesFieldCipher
+import com.example.ui.EmberAppRoot
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Date
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -35,64 +38,83 @@ class GuestModeNoFirebaseTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun missingFirebaseConfigDoesNotCrashRuntimeChecks() {
+    fun appLaunchesDirectlyIntoTodayWithoutAuthGateWhenOnboardingComplete() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        // In unit tests without Google Services initialization, these must return safely without throwing.
-        val webClientId = FirebaseRuntimeConfig.getWebClientIdOrNull(context)
-        val available = FirebaseRuntimeConfig.isGoogleSignInAvailable(context)
-        if (webClientId == null) {
-            assertFalse(available)
+        val db = EmberDatabase.getInstance(context)
+        val repo = EmberRepository(
+            localDb = db,
+            cipher = SoftwareAesFieldCipher(ByteArray(32) { idx -> (idx + 3).toByte() }),
+            localSecurityStore = LocalSecurityStore(context),
+            sessionStore = AppSessionStore(context),
+            connectivityMonitor = AndroidConnectivityMonitor(context)
+        )
+        runBlocking {
+            assertTrue(repo.initializeSession(GUEST_OWNER_KEY, "Morgan").isSuccess)
+            assertTrue(
+                repo.completeOnboarding(
+                    ownerKey = GUEST_OWNER_KEY,
+                    startStreakNow = true,
+                    displayName = "Morgan"
+                ).isSuccess
+            )
+            assertTrue(
+                repo.toggleHabit(
+                    ownerKey = GUEST_OWNER_KEY,
+                    dateKey = "2026-12-24",
+                    habitType = HabitType.EXERCISE,
+                    currentDay = null,
+                    unlockedIds = emptyList()
+                ).isSuccess
+            )
+            assertTrue(
+                repo.saveJournalEntry(
+                    ownerKey = GUEST_OWNER_KEY,
+                    existingId = null,
+                    section = JournalSection.JOURNAL,
+                    title = "Local Entry",
+                    body = "Saved directly in Room without any account.",
+                    mood = "Calm",
+                    scheduledDateKey = "",
+                    dueTimeLabel = "",
+                    reminderMinutesBefore = 0L,
+                    existingUnlockedIds = emptyList()
+                ).isSuccess
+            )
         }
-        assertNull(UnavailableEmberCloudGateway.currentUserId())
-    }
-
-    @Test
-    fun unavailableCloudGatewayReturnsEmptyReadsAndFailsExplicitlyOnWrites() = runTest {
-        val batch = UnavailableEmberCloudGateway.observeProfile("guest").first()
-        assertTrue(batch.items.isEmpty())
-        assertTrue(batch.isFromCache)
-        assertFalse(batch.hasPendingWrites)
-
-        val snapshot = UnavailableEmberCloudGateway.fetchCloudSnapshot("guest")
-        assertFalse(snapshot.hasMeaningfulData)
-        assertFalse(UnavailableEmberCloudGateway.ensureProfileCleanAndCheckLegacyPin("guest", ""))
-
-        val writeFailed = try {
-            UnavailableEmberCloudGateway.upsertProfile("uid", UserProfile(), 1L)
-            false
-        } catch (e: IllegalStateException) {
-            e.message?.contains("Firebase is not configured") == true
-        }
-        assertTrue(writeFailed)
-    }
-
-    @Test
-    fun authScreenAllowsGuestModeWithoutFirebase() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val isGoogleAvailable = FirebaseRuntimeConfig.isGoogleSignInAvailable(context)
-        var guestClicks = 0
 
         composeRule.setContent {
-            EmberTheme {
-                AuthScreen(
-                    onAuthSuccess = {},
-                    onContinueAsGuest = { guestClicks++ },
-                    hasExistingGuestData = false,
-                    attemptSilentSignIn = true
-                )
-            }
+            EmberAppRoot()
         }
-        composeRule.waitForIdle()
-
-        val guestButton = composeRule.onNodeWithTag("continue_as_guest_button")
-        guestButton.performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
-        assertEquals(1, guestClicks)
-
-        val googleButton = composeRule.onNodeWithTag("google_sign_in_button")
-        googleButton.performScrollTo().assertIsDisplayed()
-        if (!isGoogleAvailable) {
-            googleButton.assertIsNotEnabled()
-            composeRule.onNodeWithText("Google Sign-In unavailable").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithText("Daily Habits").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
         }
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+        assertFalse(
+            "Sign-in screen must never appear",
+            runCatching {
+                composeRule.onNodeWithText("Continue with Google").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        )
+
+        val snapshot = runBlocking {
+            repo.observeDashboard(GUEST_OWNER_KEY).filterNotNull().first()
+        }
+        assertEquals("Morgan", snapshot.profile.displayName)
+        assertTrue(snapshot.profile.streakStartedAtMs > 0L)
+        assertEquals(1, snapshot.habitDays.count { it.exerciseDone })
+        assertEquals("Local Entry", snapshot.journalEntries.firstOrNull()?.title)
+    }
+
+    @Test
+    fun localTimestampPreservesDateRoundTripAndOrdering() {
+        val t1 = LocalTimestamp(Date(1_700_000_000_123L))
+        val t2 = LocalTimestamp(Date(1_700_000_001_456L))
+        assertEquals(1_700_000_000_123L, t1.toDate().time)
+        assertTrue(t1 < t2)
+        assertNotNull(EmberDatabase.getInstance(ApplicationProvider.getApplicationContext()))
     }
 }

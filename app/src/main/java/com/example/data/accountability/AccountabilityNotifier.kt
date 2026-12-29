@@ -50,26 +50,35 @@ object AccountabilityNotifier {
         if (requestId.isBlank() || requestId == lastPartnerRequestNotifiedId) return
         if (!canPost(context)) return
         ensureChannel(context)
-        lastPartnerRequestNotifiedId = requestId
-        post(
+        val posted = post(
             context = context,
             id = NOTIFICATION_ID_PARTNER,
             title = "Accountability Approval Requested",
             body = "$requesterName asked to disable $featureLabel. Open WILLGUARD to approve or reject."
         )
+        if (posted) {
+            lastPartnerRequestNotifiedId = requestId
+        }
     }
 
     fun notifyTimeDelayReady(context: Context, requestId: String, featureLabel: String) {
         if (requestId.isBlank() || requestId == lastDelayReadyNotifiedId) return
         if (!canPost(context)) return
         ensureChannel(context)
-        lastDelayReadyNotifiedId = requestId
-        post(
+        val posted = post(
             context = context,
             id = NOTIFICATION_ID_DELAY_READY,
             title = "Time Delay Complete",
             body = "Your waiting period for $featureLabel has finished. Open WILLGUARD to confirm or cancel."
         )
+        if (posted) {
+            lastDelayReadyNotifiedId = requestId
+        }
+    }
+
+    fun resetDedupState() {
+        lastPartnerRequestNotifiedId = ""
+        lastDelayReadyNotifiedId = ""
     }
 
     private fun canPost(context: Context): Boolean {
@@ -78,7 +87,14 @@ object AccountabilityNotifier {
             PackageManager.PERMISSION_GRANTED
     }
 
-    private fun post(context: Context, id: Int, title: String, body: String) {
+    private fun post(context: Context, id: Int, title: String, body: String): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(AndroidProtectionNotifier.EXTRA_OPEN_ROUTE, ROUTE_ACCOUNTABILITY)
@@ -98,8 +114,13 @@ object AccountabilityNotifier {
             .setContentIntent(pending)
             .build()
 
-        runCatching {
+        return try {
             NotificationManagerCompat.from(context).notify(id, notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: RuntimeException) {
+            false
         }
     }
 }

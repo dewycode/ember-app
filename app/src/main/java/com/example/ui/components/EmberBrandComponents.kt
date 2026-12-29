@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Analytics
@@ -610,7 +611,7 @@ fun EmberTopAppBar(
                     modifier = Modifier.testTag(if (showBackButton) "top_bar_back" else "top_bar_drawer")
                 ) {
                     Icon(
-                        imageVector = if (showBackButton) Icons.Outlined.Explore else Icons.Outlined.Menu,
+                        imageVector = if (showBackButton) Icons.AutoMirrored.Outlined.ArrowBack else Icons.Outlined.Menu,
                         contentDescription = if (showBackButton) "Back" else "Open menu",
                         tint = if (transparentBackdrop) WillguardHomeTokens.TextPrimary else c.label
                     )
@@ -720,11 +721,7 @@ fun EmberNavigationDrawerSheet(
                     darkVariant = !HarborSteelTheme.isDark
                 )
                 Text(
-                    text = if (isGuest) {
-                        "${userDisplayName.ifBlank { "Guest" }} (On this device)"
-                    } else {
-                        userDisplayName.ifBlank { com.example.ui.theme.WillguardDesignTokens.BRAND_TAGLINE }
-                    },
+                    text = userDisplayName.ifBlank { "Stored on this device" },
                     style = MaterialTheme.typography.bodySmall,
                     color = c.label2,
                     maxLines = 1,
@@ -811,24 +808,6 @@ fun EmberNavigationDrawerSheet(
                 tag = "drawer_settings",
                 onClick = { onNavigate("settings") }
             )
-            if (isGuest) {
-                DrawerItemRow(
-                    label = "Connect Google Account",
-                    badgeText = "Local only",
-                    icon = Icons.AutoMirrored.Outlined.Logout,
-                    selected = false,
-                    tag = "drawer_connect_google",
-                    onClick = onConnectGoogle
-                )
-            } else {
-                DrawerItemRow(
-                    label = "Sign Out",
-                    icon = Icons.AutoMirrored.Outlined.Logout,
-                    selected = false,
-                    tag = "drawer_sign_out",
-                    onClick = onSignOut
-                )
-            }
         }
     }
 }
@@ -924,7 +903,8 @@ fun EmberPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = HarborSteelTheme.colors.accent,
-    contentColor: Color = HarborSteelTheme.colors.accentOn
+    contentColor: Color = HarborSteelTheme.colors.accentOn,
+    leadingIcon: ImageVector? = null
 ) {
     val c = HarborSteelTheme.colors
     Button(
@@ -939,6 +919,14 @@ fun EmberPrimaryButton(
         ),
         modifier = modifier.height(48.dp)
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge

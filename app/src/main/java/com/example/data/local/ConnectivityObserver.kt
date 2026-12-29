@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 interface ConnectivityMonitor {
     val isOnline: StateFlow<Boolean>
+    fun close() {}
 }
 
 class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
@@ -19,6 +20,9 @@ class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
 
     private val _isOnline = MutableStateFlow(checkCurrentlyOnline())
     override val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
+
+    @Volatile
+    private var registered = false
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -36,8 +40,18 @@ class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
     }
 
     init {
+        registered = runCatching {
+            val cm = connectivityManager ?: return@runCatching false
+            cm.registerDefaultNetworkCallback(callback)
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun close() {
+        if (!registered) return
+        registered = false
         runCatching {
-            connectivityManager?.registerDefaultNetworkCallback(callback)
+            connectivityManager?.unregisterNetworkCallback(callback)
         }
     }
 

@@ -43,6 +43,10 @@ class CommitmentProtectionUnitTest {
             override suspend fun upsert(entity: CommitmentRecordEntity) {
                 recordFlow.value = entity
             }
+
+            override suspend fun deleteAll() {
+                recordFlow.value = null
+            }
         }
 
         private val statusDao = object : PermissionStatusDao {
@@ -63,6 +67,10 @@ class CommitmentProtectionUnitTest {
                 val next = statusFlow.value.toMutableMap()
                 entities.forEach { next[it.permissionType] = it }
                 statusFlow.value = next
+            }
+
+            override suspend fun deleteAll() {
+                statusFlow.value = emptyMap()
             }
         }
 
@@ -97,6 +105,10 @@ class CommitmentProtectionUnitTest {
                 interruptionsFlow.value = interruptionsFlow.value
                     .sortedByDescending { it.detectedAtMs }
                     .take(keepCount)
+            }
+
+            override suspend fun deleteAll() {
+                interruptionsFlow.value = emptyList()
             }
         }
 

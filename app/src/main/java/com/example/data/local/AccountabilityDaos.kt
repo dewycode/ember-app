@@ -21,6 +21,9 @@ interface AccountabilityConfigDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: AccountabilityConfigEntity)
+
+    @Query("DELETE FROM accountability_config")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -37,6 +40,12 @@ interface TimeDelayRequestDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: TimeDelayRequestEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<TimeDelayRequestEntity>)
+
     @Query("UPDATE time_delay_requests SET status = :status, resolvedAtMs = :resolvedAtMs WHERE id = :id")
     suspend fun updateStatus(id: String, status: String, resolvedAtMs: Long)
+
+    @Query("DELETE FROM time_delay_requests")
+    suspend fun deleteAll()
 }

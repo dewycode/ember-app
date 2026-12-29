@@ -22,6 +22,9 @@ interface CommitmentRecordDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: CommitmentRecordEntity)
+
+    @Query("DELETE FROM commitment_records")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -40,6 +43,9 @@ interface PermissionStatusDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<PermissionStatusEntity>)
+
+    @Query("DELETE FROM permission_statuses")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -61,4 +67,7 @@ interface PermissionInterruptionDao {
 
     @Query("DELETE FROM permission_interruptions WHERE id NOT IN (SELECT id FROM permission_interruptions ORDER BY detectedAtMs DESC LIMIT :keepCount)")
     suspend fun trimOldEntries(keepCount: Int = 100)
+
+    @Query("DELETE FROM permission_interruptions")
+    suspend fun deleteAll()
 }

@@ -1,12 +1,5 @@
 package com.example.data.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
-
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
@@ -64,10 +57,8 @@ inline fun <reified T : Enum<T>> safeEnumValueOf(raw: String?, default: T): T {
     return enumValues<T>().firstOrNull { it.name == raw } ?: default
 }
 
-@Keep
-@IgnoreExtraProperties
 data class UserProfile(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val displayName: String = "",
     val streakStartedAtMs: Long = 0L,
@@ -82,45 +73,18 @@ data class UserProfile(
     val completedLessonIds: List<String> = emptyList(),
     val completedMeditationIds: List<String> = emptyList(),
     val unlockedAchievementIds: List<String> = emptyList(),
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null
 ) {
     val protectModeEnum: ProtectMode
         get() = safeEnumValueOf(protectMode, ProtectMode.ON)
 
     val websiteStatusEnum: WebsiteProtectionStatus
         get() = safeEnumValueOf(websiteProtectionStatus, WebsiteProtectionStatus.NOT_CONFIGURED)
-
-    fun toCreateMap(
-        uid: String,
-        createdAtOverride: Timestamp? = null,
-        updatedAtOverride: Timestamp? = null
-    ): Map<String, Any> {
-        return mapOf(
-            "userId" to uid,
-            "displayName" to displayName.take(80),
-            "streakStartedAtMs" to streakStartedAtMs.coerceAtLeast(0L),
-            "bestStreakSeconds" to bestStreakSeconds.coerceAtLeast(0L),
-            "previousStreakSeconds" to previousStreakSeconds.coerceAtLeast(0L),
-            "protectMode" to protectModeEnum.name,
-            "inAppSettingsLock" to inAppSettingsLock,
-            "biometricLockEnabled" to biometricLockEnabled,
-            "websiteProtectionStatus" to websiteStatusEnum.name,
-            "onboardingCompleted" to onboardingCompleted,
-            "reducedMotion" to reducedMotion,
-            "completedLessonIds" to completedLessonIds.filter { it in EmberCatalog.lessonIdSet }.distinct().take(40),
-            "completedMeditationIds" to completedMeditationIds.filter { it in EmberCatalog.meditationIdSet }.distinct().take(40),
-            "unlockedAchievementIds" to unlockedAchievementIds.filter { it in EmberCatalog.achievementIdSet }.distinct().take(60),
-            "createdAt" to (createdAtOverride ?: FieldValue.serverTimestamp()),
-            "updatedAt" to (updatedAtOverride ?: FieldValue.serverTimestamp())
-        )
-    }
 }
 
-@Keep
-@IgnoreExtraProperties
 data class HabitDay(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val dateKey: String = "",
     val exerciseDone: Boolean = false,
@@ -130,62 +94,27 @@ data class HabitDay(
     val learningMinutes: Long = 0L,
     val mindfulnessMinutes: Long = 0L,
     val trackedClean: Boolean = true,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null
 ) {
     val completedCount: Int
         get() = listOf(exerciseDone, learningDone, mindfulnessDone).count { it }
-
-    fun toCreateMap(
-        uid: String,
-        createdAtOverride: Timestamp? = null,
-        updatedAtOverride: Timestamp? = null
-    ): Map<String, Any> = mapOf(
-        "userId" to uid,
-        "dateKey" to dateKey,
-        "exerciseDone" to exerciseDone,
-        "learningDone" to learningDone,
-        "mindfulnessDone" to mindfulnessDone,
-        "exerciseMinutes" to exerciseMinutes.coerceIn(0L, 600L),
-        "learningMinutes" to learningMinutes.coerceIn(0L, 600L),
-        "mindfulnessMinutes" to mindfulnessMinutes.coerceIn(0L, 600L),
-        "trackedClean" to trackedClean,
-        "createdAt" to (createdAtOverride ?: FieldValue.serverTimestamp()),
-        "updatedAt" to (updatedAtOverride ?: FieldValue.serverTimestamp())
-    )
 }
 
-@Keep
-@IgnoreExtraProperties
 data class StreakRun(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val startedAtMs: Long = 0L,
     val endedAtMs: Long = 0L,
     val durationSeconds: Long = 0L,
     val reflectionNote: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
-) {
-    fun toCreateMap(
-        uid: String,
-        createdAtOverride: Timestamp? = null,
-        updatedAtOverride: Timestamp? = null
-    ): Map<String, Any> = mapOf(
-        "userId" to uid,
-        "startedAtMs" to startedAtMs.coerceAtLeast(0L),
-        "endedAtMs" to endedAtMs.coerceAtLeast(startedAtMs.coerceAtLeast(0L)),
-        "durationSeconds" to durationSeconds.coerceAtLeast(0L),
-        "reflectionNote" to reflectionNote.take(500),
-        "createdAt" to (createdAtOverride ?: FieldValue.serverTimestamp()),
-        "updatedAt" to (updatedAtOverride ?: FieldValue.serverTimestamp())
-    )
-}
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null,
+    val isDecryptionError: Boolean = false
+)
 
-@Keep
-@IgnoreExtraProperties
 data class JournalEntry(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val section: String = JournalSection.JOURNAL.name,
     val title: String = "",
@@ -195,35 +124,16 @@ data class JournalEntry(
     val scheduledDateKey: String = "",
     val dueTimeLabel: String = "",
     val reminderMinutesBefore: Long = 0L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null,
+    val isDecryptionError: Boolean = false
 ) {
     val sectionEnum: JournalSection
         get() = safeEnumValueOf(section, JournalSection.JOURNAL)
-
-    fun toCreateMap(
-        uid: String,
-        createdAtOverride: Timestamp? = null,
-        updatedAtOverride: Timestamp? = null
-    ): Map<String, Any> = mapOf(
-        "userId" to uid,
-        "section" to sectionEnum.name,
-        "title" to title.take(140),
-        "body" to body.take(4000),
-        "mood" to mood.take(32),
-        "taskCompleted" to taskCompleted,
-        "scheduledDateKey" to scheduledDateKey.take(16),
-        "dueTimeLabel" to dueTimeLabel.take(64),
-        "reminderMinutesBefore" to reminderMinutesBefore.coerceIn(0L, 1440L),
-        "createdAt" to (createdAtOverride ?: FieldValue.serverTimestamp()),
-        "updatedAt" to (updatedAtOverride ?: FieldValue.serverTimestamp())
-    )
 }
 
-@Keep
-@IgnoreExtraProperties
 data class SupportSession(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val exerciseType: String = SupportExerciseType.PACED_BREATHING.name,
     val durationSeconds: Long = 0L,
@@ -231,59 +141,27 @@ data class SupportSession(
     val outcomeNote: String = "",
     val urgeIntensityBefore: Long = 5L,
     val urgeIntensityAfter: Long = 3L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null,
+    val isDecryptionError: Boolean = false
 ) {
     val exerciseEnum: SupportExerciseType
         get() = safeEnumValueOf(exerciseType, SupportExerciseType.PACED_BREATHING)
-
-    fun toCreateMap(
-        uid: String,
-        createdAtOverride: Timestamp? = null,
-        updatedAtOverride: Timestamp? = null
-    ): Map<String, Any> = mapOf(
-        "userId" to uid,
-        "exerciseType" to exerciseEnum.name,
-        "durationSeconds" to durationSeconds.coerceIn(0L, 7200L),
-        "score" to score.coerceIn(0L, 100000L),
-        "outcomeNote" to outcomeNote.take(500),
-        "urgeIntensityBefore" to urgeIntensityBefore.coerceIn(1L, 10L),
-        "urgeIntensityAfter" to urgeIntensityAfter.coerceIn(1L, 10L),
-        "createdAt" to (createdAtOverride ?: FieldValue.serverTimestamp()),
-        "updatedAt" to (updatedAtOverride ?: FieldValue.serverTimestamp())
-    )
 }
 
-@Keep
-@IgnoreExtraProperties
 data class Challenge(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val title: String = "",
     val description: String = "",
     val targetDays: Long = 7L,
     val completedDays: Long = 0L,
     val status: String = ChallengeStatus.ACTIVE.name,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null
 ) {
     val statusEnum: ChallengeStatus
         get() = safeEnumValueOf(status, ChallengeStatus.ACTIVE)
-
-    fun toCreateMap(
-        uid: String,
-        createdAtOverride: Timestamp? = null,
-        updatedAtOverride: Timestamp? = null
-    ): Map<String, Any> = mapOf(
-        "userId" to uid,
-        "title" to title.trim().take(120).ifEmpty { "Personal Challenge" },
-        "description" to description.take(500),
-        "targetDays" to targetDays.coerceIn(1L, 365L),
-        "completedDays" to completedDays.coerceIn(0L, targetDays.coerceIn(1L, 365L)),
-        "status" to statusEnum.name,
-        "createdAt" to (createdAtOverride ?: FieldValue.serverTimestamp()),
-        "updatedAt" to (updatedAtOverride ?: FieldValue.serverTimestamp())
-    )
 }
 
 data class SyncSummary(

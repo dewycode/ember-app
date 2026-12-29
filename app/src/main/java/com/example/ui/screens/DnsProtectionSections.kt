@@ -336,7 +336,7 @@ fun LocalVpnSection(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Routes only DNS packets through a local Android VpnService so WILLGUARD can enforce built-in categories and custom block/allow rules on-device. General web traffic is never tunneled externally.",
+            text = "Routes only DNS packets through a local Android VpnService so WILLGUARD can enforce built-in categories and custom block/allow rules on-device. General web traffic is never tunneled externally. Non-blocked DNS lookups are forwarded to your selected upstream IP using standard unencrypted UDP/TCP (port 53), so use Android Private DNS if you prefer encrypted DNS-over-TLS.",
             style = MaterialTheme.typography.bodySmall,
             color = EmberColors.SecondaryText
         )

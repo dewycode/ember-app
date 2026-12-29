@@ -379,6 +379,9 @@ class AccountabilityAndTelegramUnitTest {
             override suspend fun upsert(entity: AccountabilityConfigEntity) {
                 configFlow.value = entity
             }
+            override suspend fun deleteAll() {
+                configFlow.value = null
+            }
         }
 
         override fun timeDelayRequestDao(): TimeDelayRequestDao = object : TimeDelayRequestDao {
@@ -390,10 +393,16 @@ class AccountabilityAndTelegramUnitTest {
             override suspend fun upsert(entity: TimeDelayRequestEntity) {
                 requestsFlow.value = requestsFlow.value.filterNot { it.id == entity.id } + entity
             }
+            override suspend fun upsertAll(entities: List<TimeDelayRequestEntity>) {
+                entities.forEach { upsert(it) }
+            }
             override suspend fun updateStatus(id: String, status: String, resolvedAtMs: Long) {
                 requestsFlow.value = requestsFlow.value.map {
                     if (it.id == id) it.copy(status = status, resolvedAtMs = resolvedAtMs) else it
                 }
+            }
+            override suspend fun deleteAll() {
+                requestsFlow.value = emptyList()
             }
         }
     }

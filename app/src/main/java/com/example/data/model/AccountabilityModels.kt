@@ -1,9 +1,5 @@
 package com.example.data.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
 import java.security.SecureRandom
 import kotlin.math.max
 
@@ -25,15 +21,15 @@ enum class AccountabilityMode(
     ),
     FRIEND(
         title = "Friend Mode",
-        badge = "Trusted partner",
-        summary = "A verified, signed-in accountability partner must approve before selected protections can be disabled.",
-        limitations = "Requires Google Sign-In and internet connectivity. Includes a 24-hour emergency recovery option if your partner is unavailable."
+        badge = "Requires cloud sync",
+        summary = "A verified accountability partner approves disable requests remotely.",
+        limitations = "Unavailable in this local-first build because no account or cloud sync service is active. Use Myself Mode or 24-hour Time Delay Mode offline."
     ),
     MYSELF(
         title = "Myself Mode",
         badge = "Deliberate challenge",
         summary = "Complete a timed random-text typing challenge with limited attempts before disabling selected features.",
-        limitations = "A mindfulness friction step, not a cryptographic security barrier. Works offline and in Guest Mode."
+        limitations = "A mindfulness friction step, not a cryptographic security barrier. Works completely offline on this device."
     ),
     TIME_DELAY(
         title = "Time Delay Mode",
@@ -133,7 +129,7 @@ enum class PartnerLinkStatus(val label: String) {
 
 /**
  * Local-only accountability configuration & Telegram Search Blocking setting.
- * Stored in Room so Guest Mode and offline operation work seamlessly.
+ * Stored in Room so offline operation works seamlessly with zero accounts.
  */
 data class AccountabilityConfig(
     val mode: AccountabilityMode = AccountabilityMode.NONE,
@@ -341,14 +337,12 @@ object MyselfChallengeEngine {
 }
 
 /**
- * Firestore document for a verified Friend Mode accountability link.
- * Only the SHA-256 hash of the random invite code is stored — never plaintext codes.
+ * Model for an optional Friend Mode accountability link (inactive in local-first builds).
+ * Only the SHA-256 hash of a random invite code would be stored — never plaintext codes.
  * No browsing history, URLs, keywords, or Telegram content is ever stored here.
  */
-@Keep
-@IgnoreExtraProperties
 data class AccountabilityPartnerLink(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val ownerUid: String = "",
     val ownerDisplayName: String = "",
     val partnerUid: String = "",
@@ -356,21 +350,19 @@ data class AccountabilityPartnerLink(
     val inviteCodeHash: String = "",
     val status: String = PartnerLinkStatus.INVITED.name,
     val expiresAtMs: Long = 0L,
-    val createdAt: Timestamp? = null,
-    val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null
 ) {
     val statusEnum: PartnerLinkStatus
         get() = PartnerLinkStatus.fromName(status)
 }
 
 /**
- * Firestore document for a Friend Mode approval request to disable a selected feature.
- * Contains ONLY the high-level feature label and optional brief reason — zero private activity.
+ * Model for an optional Friend Mode approval request (inactive in local-first builds).
+ * Contains only the high-level feature label and optional brief reason — zero private activity.
  */
-@Keep
-@IgnoreExtraProperties
 data class AccountabilityApprovalRequest(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val linkId: String = "",
     val ownerUid: String = "",
     val ownerDisplayName: String = "",
@@ -382,8 +374,8 @@ data class AccountabilityApprovalRequest(
     val expiresAtMs: Long = 0L,
     val decidedByUid: String = "",
     val decidedAtMs: Long = 0L,
-    val createdAt: Timestamp? = null,
-    val updatedAt: Timestamp? = null
+    val createdAt: LocalTimestamp? = null,
+    val updatedAt: LocalTimestamp? = null
 ) {
     val statusEnum: AccountabilityRequestStatus
         get() = AccountabilityRequestStatus.fromName(status)

@@ -48,46 +48,6 @@ jobs:
             echo "::notice::ANDROID_HOME or sdkmanager not found; relying on preinstalled SDK configuration."
           fi
 
-      - name: Check and validate optional Firebase configuration
-        run: |
-          if [ ! -f "app/google-services.json" ]; then
-            echo "::warning::app/google-services.json is absent. Continuing build in Guest Mode (Firebase Auth, Firestore sync, and Google Sign-In deferred)."
-            exit 0
-          fi
-          echo "Found app/google-services.json; validating package name and OAuth configuration..."
-          python3 - <<'PY'
-          import json, sys
-          EXPECTED_PKG = "com.aistudio.ember.krmvqt"
-          try:
-              with open("app/google-services.json", "r", encoding="utf-8") as f:
-                  data = json.load(f)
-          except Exception as exc:
-              print(f"::error::app/google-services.json is not valid JSON: {exc}")
-              sys.exit(1)
-          project_id = (data.get("project_info") or {}).get("project_id")
-          if not project_id:
-              print("::error::app/google-services.json is missing project_info.project_id")
-              sys.exit(1)
-          clients = data.get("client") or []
-          matched = None
-          for c in clients:
-              pkg = ((c.get("client_info") or {}).get("android_client_info") or {}).get("package_name")
-              if pkg == EXPECTED_PKG:
-                  matched = c
-                  break
-          if matched is None:
-              print(f"::error::app/google-services.json does not contain a client matching package_name '{EXPECTED_PKG}'")
-              sys.exit(1)
-          oauth_clients = matched.get("oauth_client") or []
-          has_android_oauth = any(o.get("client_type") == 1 and o.get("client_id") for o in oauth_clients)
-          has_web_oauth = any(o.get("client_type") == 3 and o.get("client_id") for o in oauth_clients)
-          print(f"Validated Firebase config for package '{EXPECTED_PKG}' (android_oauth={has_android_oauth}, web_oauth={has_web_oauth}).")
-          if not has_android_oauth:
-              print("::warning::No Android OAuth client (client_type=1) found in app/google-services.json.")
-          if not has_web_oauth:
-              print("::warning::No Web OAuth client (client_type=3) found in app/google-services.json; Google Sign-In may be unavailable.")
-          PY
-
       - name: Prepare debug signing keystore
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
@@ -108,13 +68,12 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
-            echo "::warning::Using a temporary debug keystore. Google Sign-In/Firebase OAuth may reject this signature unless DEBUG_KEYSTORE_BASE64 is configured or this certificate fingerprint is registered in Firebase."
           else
             echo "Using existing debug.keystore present in workspace."
           fi
 
-      - name: Run unit tests and assemble debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-configuration-cache --no-daemon --stacktrace
+      - name: Run unit tests, lint, release compile check, and debug APK build
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:compileReleaseKotlin :app:assembleDebug --no-configuration-cache --no-daemon --stacktrace
 
       - name: Verify debug APK output
         run: |
@@ -134,11 +93,23 @@ jobs:
           retention-days: 14
 
       - name: Upload unit test report
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: ember-unit-test-report
           path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload lint report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ember-lint-report
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
           if-no-files-found: ignore
           retention-days: 14
 

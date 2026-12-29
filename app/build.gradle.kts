@@ -72,48 +72,12 @@ android {
 secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
 }
 
-val googleServicesFile = layout.projectDirectory.file("google-services.json").asFile
-val hasValidGoogleServices = run {
-  if (!googleServicesFile.isFile || googleServicesFile.length() == 0L) {
-    return@run false
-  }
-  try {
-    @Suppress("UNCHECKED_CAST")
-    val parsed = groovy.json.JsonSlurper().parse(googleServicesFile) as? Map<String, Any?>
-      ?: return@run false
-    val projectInfo = parsed["project_info"] as? Map<String, Any?> ?: return@run false
-    val projectId = projectInfo["project_id"] as? String
-    if (projectId.isNullOrBlank()) return@run false
-    val clients = parsed["client"] as? List<*> ?: return@run false
-    clients.any { entry ->
-      val clientMap = entry as? Map<String, Any?> ?: return@any false
-      val clientInfo = clientMap["client_info"] as? Map<String, Any?> ?: return@any false
-      val androidInfo = clientInfo["android_client_info"] as? Map<String, Any?> ?: return@any false
-      androidInfo["package_name"] == android.defaultConfig.applicationId
-    }
-  } catch (e: Exception) {
-    logger.warn("Ignoring invalid app/google-services.json: ${e.message}")
-    false
-  }
-}
-
-if (hasValidGoogleServices) {
-  apply(plugin = "com.google.gms.google-services")
-} else {
-  logger.warn(
-    "app/google-services.json is absent or invalid for ${android.defaultConfig.applicationId}; " +
-      "skipping Google Services plugin. Guest Mode remains fully functional."
-  )
-}
-
-// Some unused dependencies are commented out below instead of being removed.
-// This makes it easy to add them back in the future if needed.
+// Local-first build: Firebase Auth, Cloud Firestore, Google Services plugin,
+// Credential Manager, and GoogleID dependencies have been removed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
@@ -136,16 +100,8 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
-  // implementation(libs.firebase.ai)
-  implementation(libs.firebase.firestore)
-  implementation(libs.firebase.auth)
-  implementation(libs.androidx.credentials)
-  implementation(libs.androidx.credentials.play.services)
-  implementation(libs.googleid)
   implementation(libs.androidx.biometric)
   implementation(libs.androidx.work.runtime.ktx)
-  // implementation(libs.firebase.appcheck.recaptcha)
-  // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)

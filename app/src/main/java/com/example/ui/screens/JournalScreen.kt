@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.JournalEntry
 import com.example.data.model.JournalSection
 import com.example.ui.components.EmberCard
@@ -112,6 +113,7 @@ fun JournalScreen(
         JournalEditorScreen(
             initialSection = editingEntry?.sectionEnum ?: activeSection,
             existingEntry = editingEntry,
+            bottomContentPadding = bottomContentPadding,
             onDismiss = {
                 showEditor = false
                 editingEntry = null
@@ -169,10 +171,13 @@ fun JournalScreen(
                             .height(48.dp)
                             .testTag("journal_section_${section.name.lowercase()}")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
                                 text = section.label,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                                 color = if (selected) c.accentText else c.label2,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -261,13 +266,12 @@ fun JournalScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = bottomContentPadding)
+                    contentPadding = PaddingValues(bottom = bottomContentPadding + 76.dp)
                 ) {
                     items(filteredEntries, key = { it.id.ifBlank { it.hashCode().toString() } }) { entry ->
                         val timestampText = entry.createdAt?.toDate()?.let { dateFmt.format(it) } ?: "Saved on device"
                         JournalEntryCard(
                             entry = entry,
-                            isLocalOnly = data.isGuest || entry.id in data.localOnlyJournalIds,
                             formattedTimestamp = timestampText,
                             onClick = {
                                 editingEntry = entry
@@ -312,7 +316,7 @@ fun JournalScreen(
             title = { Text("Delete entry?") },
             text = {
                 Text(
-                    text = "\"$label\" will be removed from this device${if (data.isGuest || entryToDelete.id in data.localOnlyJournalIds) "." else " and synced cloud storage."}",
+                    text = "\"$label\" will be permanently removed from this device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.label2
                 )
@@ -344,7 +348,6 @@ fun JournalScreen(
 @Composable
 private fun JournalEntryCard(
     entry: JournalEntry,
-    isLocalOnly: Boolean,
     formattedTimestamp: String,
     onClick: () -> Unit,
     onToggleTask: () -> Unit,
@@ -380,7 +383,7 @@ private fun JournalEntryCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isLocalOnly) "$formattedTimestamp (Device only)" else formattedTimestamp,
+                        text = formattedTimestamp,
                         style = MaterialTheme.typography.labelSmall.tabular(),
                         color = c.label3
                     )
@@ -400,32 +403,41 @@ private fun JournalEntryCard(
                     }
                 }
 
-                if (entry.title.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                if (entry.isDecryptionError) {
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = entry.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            textDecoration = if (entry.sectionEnum == JournalSection.TASK && entry.taskCompleted) {
-                                TextDecoration.LineThrough
-                            } else TextDecoration.None
-                        ),
-                        color = if (entry.sectionEnum == JournalSection.TASK && entry.taskCompleted) {
-                            c.label3
-                        } else c.label,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = "Encrypted record could not be unlocked on this device. Original data has been preserved.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.warnText
                     )
-                }
+                } else {
+                    if (entry.title.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = entry.title,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                textDecoration = if (entry.sectionEnum == JournalSection.TASK && entry.taskCompleted) {
+                                    TextDecoration.LineThrough
+                                } else TextDecoration.None
+                            ),
+                            color = if (entry.sectionEnum == JournalSection.TASK && entry.taskCompleted) {
+                                c.label3
+                            } else c.label,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
-                if (entry.body.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = entry.body,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.label2,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (entry.body.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = entry.body,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.label2,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 if (entry.sectionEnum == JournalSection.SCHEDULE &&
@@ -449,7 +461,7 @@ private fun JournalEntryCard(
                             style = MaterialTheme.typography.labelSmall.tabular(),
                             color = c.accentText
                         )
-                        if (entry.reminderMinutesBefore > 0L) {
+                        if (entry.dueTimeLabel.isNotBlank() && entry.reminderMinutesBefore >= 0L) {
                             Icon(
                                 imageVector = Icons.Outlined.Alarm,
                                 contentDescription = null,
@@ -457,7 +469,7 @@ private fun JournalEntryCard(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "${entry.reminderMinutesBefore}m prior",
+                                text = if (entry.reminderMinutesBefore == 0L) "At time" else "${entry.reminderMinutesBefore}m prior",
                                 style = MaterialTheme.typography.labelSmall.tabular(),
                                 color = c.warnText
                             )
@@ -492,7 +504,8 @@ fun JournalEditorScreen(
         scheduledDateKey: String,
         dueTimeLabel: String,
         reminderMinutesBefore: Long
-    ) -> Unit
+    ) -> Unit,
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 104.dp
 ) {
     val initialTitle = remember(existingEntry?.id) { existingEntry?.title.orEmpty() }
     val initialBody = remember(existingEntry?.id) { existingEntry?.body.orEmpty() }
@@ -545,7 +558,12 @@ fun JournalEditorScreen(
                 .widthIn(max = 600.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = bottomContentPadding + 16.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -714,6 +732,11 @@ fun JournalEditorScreen(
                             )
                         }
                     }
+                    Text(
+                        text = "Best-effort local notification (may be delayed by battery saver or Doze). Enter a future date and time such as 21:30.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.label3
+                    )
                 }
             }
 

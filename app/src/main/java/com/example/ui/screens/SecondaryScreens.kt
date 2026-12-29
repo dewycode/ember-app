@@ -529,12 +529,16 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdatePreferences: (displayName: String?, reducedMotion: Boolean?) -> Unit,
     onRequestResetStreak: () -> Unit,
+    lastBackupInfo: com.example.data.backup.LastBackupInfo? = null,
+    onExportBackup: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     onConnectGoogle: () -> Unit = {},
     onExitGuestToWelcome: () -> Unit = {},
     onSyncNow: () -> Unit = {},
     onToggleJournalCloudSync: (Boolean) -> Unit = {},
     onDeleteLocalData: () -> Unit = {},
     onDeleteAccountAndCloudData: () -> Unit = {},
+    onRevisitOnboarding: () -> Unit = {},
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -542,8 +546,6 @@ fun SettingsScreen(
 
     var nameField by remember(data.profile.displayName) { mutableStateOf(data.profile.displayName) }
     var showDeleteLocalDialog by remember { mutableStateOf(false) }
-    var showDeleteAccountDialog by remember { mutableStateOf(false) }
-    var showSignOutPendingDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -618,117 +620,27 @@ fun SettingsScreen(
                 }
             }
 
-            // Account & Cloud Sync Card
-            EmberCard(
-                containerColor = EmberColors.ElevatedCard,
-                borderColor = if (data.isGuest) EmberColors.MilestoneAmber.copy(alpha = 0.45f) else EmberColors.Primary.copy(alpha = 0.45f),
-                contentPadding = PaddingValues(16.dp)
-            ) {
-                Text(
-                    text = if (data.isGuest) "Guest Mode (Device-Only)" else "Google Sync & Privacy",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = EmberColors.PrimaryText
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                if (data.isGuest) {
-                    Text(
-                        text = "Your streak, habits, and encrypted journal are stored only on this Android device and are NOT backed up to the cloud.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EmberColors.SecondaryText
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    EmberPrimaryButton(
-                        text = "Connect Google Account & Sync",
-                        onClick = onConnectGoogle,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_connect_google")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    EmberSecondaryButton(
-                        text = "Return to Welcome Screen",
-                        onClick = onExitGuestToWelcome,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    val syncText = when {
-                        data.syncSummary.isSyncing -> "Synchronizing changes..."
-                        !data.syncSummary.isOnline && data.syncSummary.pendingCount > 0 ->
-                            "Offline • ${data.syncSummary.pendingCount} change(s) queued for reconnect"
-                        data.syncSummary.pendingCount > 0 ->
-                            "${data.syncSummary.pendingCount} pending change(s) waiting to sync"
-                        !data.syncSummary.isOnline -> "Offline • All local changes cached safely"
-                        else -> "Synced with your Google account"
-                    }
-                    Text(
-                        text = syncText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (data.syncSummary.pendingCount > 0) EmberColors.MilestoneAmber else EmberColors.SuccessTeal
-                    )
-                    if (!data.syncSummary.lastError.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = data.syncSummary.lastError,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EmberColors.DangerText
-                        )
-                    }
-                    if (data.syncSummary.pendingCount > 0) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        EmberSecondaryButton(
-                            text = if (data.syncSummary.isSyncing) "Syncing..." else "Sync Pending Changes Now",
-                            enabled = !data.syncSummary.isSyncing,
-                            onClick = onSyncNow,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_sync_now")
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Sync Private Journal to Cloud",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = EmberColors.PrimaryText
-                            )
-                            Text(
-                                text = if (data.cloudJournalSyncConsent) {
-                                    "Enabled: journal entries sync to your private Firestore space."
-                                } else {
-                                    "Off (Local only): private journal entries stay encrypted solely on this device."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = EmberColors.SecondaryText
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Switch(
-                            checked = data.cloudJournalSyncConsent,
-                            onCheckedChange = onToggleJournalCloudSync,
-                            modifier = Modifier.testTag("settings_journal_sync_switch"),
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = EmberColors.OnPrimaryDark,
-                                checkedTrackColor = EmberColors.SecondaryBlue,
-                                uncheckedThumbColor = EmberColors.SecondaryText,
-                                uncheckedTrackColor = EmberColors.Card
-                            )
-                        )
-                    }
-                }
-            }
+            DataAndPrivacyCard(
+                lastBackupInfo = lastBackupInfo,
+                onExportBackup = onExportBackup,
+                onRestoreBackup = onRestoreBackup,
+                onRequestDeleteAllData = { showDeleteLocalDialog = true }
+            )
 
             EmberCard(
                 borderColor = EmberColors.DangerCoral.copy(alpha = 0.45f),
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Text(
-                    text = "Streak, Data & Account",
+                    text = "Streak Management",
                     style = MaterialTheme.typography.titleMedium,
                     color = EmberColors.PrimaryText
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Log a reset to your Journey history and start a fresh counter.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmberColors.SecondaryText
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 EmberSecondaryButton(
@@ -740,42 +652,28 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .testTag("settings_reset_streak")
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            EmberCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Introduction",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = EmberColors.PrimaryText
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Replay the five-screen introduction anytime. Your data, streak, and protection settings remain untouched.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmberColors.SecondaryText
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 EmberSecondaryButton(
-                    text = if (data.isGuest) "Delete Local Guest Data" else "Delete Local Data on This Device",
-                    borderColor = EmberColors.DangerCoral.copy(alpha = 0.5f),
-                    contentColor = EmberColors.DangerCoral,
-                    onClick = { showDeleteLocalDialog = true },
+                    text = "Revisit Introduction",
+                    onClick = onRevisitOnboarding,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("settings_delete_local_data")
+                        .testTag("settings_revisit_onboarding")
                 )
-                if (!data.isGuest) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    EmberSecondaryButton(
-                        text = "Delete Cloud & Local Data",
-                        borderColor = EmberColors.DangerCoral.copy(alpha = 0.7f),
-                        contentColor = EmberColors.DangerCoral,
-                        onClick = { showDeleteAccountDialog = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_delete_account_data")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    EmberSecondaryButton(
-                        text = "Sign Out",
-                        onClick = {
-                            if (data.syncSummary.pendingCount > 0) {
-                                showSignOutPendingDialog = true
-                            } else {
-                                onSignOut()
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_sign_out")
-                    )
-                }
             }
 
             // Official Brand Signature & Version Info
@@ -813,91 +711,11 @@ fun SettingsScreen(
     }
 
     if (showDeleteLocalDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteLocalDialog = false },
-            containerColor = EmberColors.Card,
-            titleContentColor = EmberColors.PrimaryText,
-            textContentColor = EmberColors.SecondaryText,
-            title = { Text(if (data.isGuest) "Delete Guest Data?" else "Delete Local Device Data?") },
-            text = {
-                Text(
-                    if (data.isGuest) {
-                        "This permanently erases all local streaks, habits, journal entries, and PIN settings on this device. Because Guest Mode has no cloud backup, this cannot be undone."
-                    } else {
-                        "This deletes WILLGUARD's local cache, local PIN, and any unsynced offline edits on this device. Your already-synced Google cloud data will remain untouched."
-                    }
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteLocalDialog = false
-                        onDeleteLocalData()
-                    }
-                ) {
-                    Text("Delete Local Data", color = EmberColors.DangerText)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteLocalDialog = false }) {
-                    Text("Cancel", color = EmberColors.SecondaryText)
-                }
-            }
-        )
-    }
-
-    if (showDeleteAccountDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAccountDialog = false },
-            containerColor = EmberColors.Card,
-            titleContentColor = EmberColors.PrimaryText,
-            textContentColor = EmberColors.SecondaryText,
-            title = { Text("Delete Cloud & Local Data?") },
-            text = {
-                Text("This permanently deletes all of your WILLGUARD records stored in Firebase Firestore as well as local data on this device, then signs you out. Your Google account itself is not affected.")
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteAccountDialog = false
-                        onDeleteAccountAndCloudData()
-                    }
-                ) {
-                    Text("Delete Permanently", color = EmberColors.DangerText)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteAccountDialog = false }) {
-                    Text("Cancel", color = EmberColors.SecondaryText)
-                }
-            }
-        )
-    }
-
-    if (showSignOutPendingDialog) {
-        AlertDialog(
-            onDismissRequest = { showSignOutPendingDialog = false },
-            containerColor = EmberColors.Card,
-            titleContentColor = EmberColors.PrimaryText,
-            textContentColor = EmberColors.SecondaryText,
-            title = { Text("Unsynced Changes Remaining") },
-            text = {
-                Text("You have ${data.syncSummary.pendingCount} local change(s) queued to sync. You can keep them safely stored locally until you sign back into this Google account, or sync now before signing out.")
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showSignOutPendingDialog = false
-                        onSignOut()
-                    }
-                ) {
-                    Text("Sign Out", color = EmberColors.PrimaryBright)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSignOutPendingDialog = false }) {
-                    Text("Cancel", color = EmberColors.SecondaryText)
-                }
+        DeleteAllLocalDataDialog(
+            onDismiss = { showDeleteLocalDialog = false },
+            onConfirmDelete = {
+                showDeleteLocalDialog = false
+                onDeleteLocalData()
             }
         )
     }

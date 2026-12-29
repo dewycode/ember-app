@@ -1,10 +1,5 @@
 package com.example
 
-import com.example.data.local.EmberMigrationEngine
-import com.example.data.local.GUEST_OWNER_KEY
-import com.example.data.local.LocalJournalEntryEntity
-import com.example.data.local.LocalSyncStatus
-import com.example.data.model.JournalSection
 import com.example.ui.screens.SupportTriggerCatalog
 import com.example.ui.viewmodel.EmberViewModel
 import org.junit.Assert.assertEquals
@@ -107,44 +102,4 @@ class Prototype2CoreValidationTest {
         assertEquals(500, formatted.length)
         assertTrue(formatted.startsWith("Triggers: Stress | "))
     }
-
-    @Test
-    fun avoidLocalOnlyJournalCollisionsReKeysWithoutOverwritingCloudIds() {
-        val guest1 = sampleJournalEntity("je_shared")
-        val guest2 = sampleJournalEntity("je_shared_local")
-        val guest3 = sampleJournalEntity("je_unique")
-        val cloudIds = setOf("je_shared", "je_shared_local")
-
-        val resolved = EmberMigrationEngine.avoidLocalOnlyJournalCollisions(
-            guestJournals = listOf(guest1, guest2, guest3),
-            cloudJournalIds = cloudIds,
-            targetUid = "uid_123"
-        )
-
-        assertEquals(3, resolved.size)
-        val resolvedIds = resolved.map { it.id }.toSet()
-        assertEquals(3, resolvedIds.size)
-        assertTrue(resolvedIds.none { it in cloudIds })
-        assertTrue("je_unique" in resolvedIds)
-        assertTrue(resolved.all { it.ownerKey == "uid_123" })
-        assertTrue(resolved.all { it.localOnly })
-        assertTrue(resolved.all { it.syncStatus == LocalSyncStatus.LOCAL_ONLY.name })
-    }
-
-    private fun sampleJournalEntity(id: String) = LocalJournalEntryEntity(
-        ownerKey = GUEST_OWNER_KEY,
-        id = id,
-        section = JournalSection.JOURNAL.name,
-        title = "enc_title",
-        body = "enc_body",
-        mood = "Calm",
-        taskCompleted = false,
-        scheduledDateKey = "",
-        dueTimeLabel = "",
-        reminderMinutesBefore = 0L,
-        createdAtMs = 1_750_000_000_000L,
-        updatedAtMs = 1_750_000_000_000L,
-        syncStatus = LocalSyncStatus.LOCAL_ONLY.name,
-        localOnly = true
-    )
 }

@@ -37,6 +37,10 @@ class PermissionCheckWorker(
                     )
                 }
             }
+            runCatching {
+                com.example.data.journal.WorkManagerJournalReminderScheduler
+                    .resyncUpcomingReminders(applicationContext)
+            }
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -83,5 +87,13 @@ object ProtectionWorkScheduler {
             .setInputData(input)
             .build()
         WorkManager.getInstance(context.applicationContext).enqueue(request)
+    }
+
+    fun cancelAll(context: Context) {
+        runCatching {
+            val wm = WorkManager.getInstance(context.applicationContext)
+            wm.cancelUniqueWork(PermissionCheckWorker.UNIQUE_PERIODIC_WORK_NAME)
+            wm.cancelAllWork()
+        }
     }
 }

@@ -107,7 +107,7 @@ class AccountabilityViewModel(
             repository.updateMode(mode)
             _message.value = when (mode) {
                 AccountabilityMode.NONE -> "Accountability mode turned off."
-                AccountabilityMode.FRIEND -> "Friend Mode selected. Connect a verified partner to activate approvals."
+                AccountabilityMode.FRIEND -> "Friend Mode requires cloud partner sync, which is unavailable in local-first mode."
                 AccountabilityMode.MYSELF -> "Myself Mode selected. Protected changes now require completing a challenge."
                 AccountabilityMode.TIME_DELAY -> "Time Delay Mode selected. Protected changes now require a ${dashboard.value.config.timeDelayHours}-hour wait."
             }

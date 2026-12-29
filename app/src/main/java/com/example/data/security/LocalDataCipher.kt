@@ -13,9 +13,16 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+sealed class DecryptionResult {
+    data class Success(val value: String) : DecryptionResult()
+    data class Error(val rawPayload: String) : DecryptionResult()
+}
+
 interface FieldCipher {
     fun encrypt(plaintext: String): String
     fun decrypt(payload: String): String
+    fun decryptWithStatus(payload: String): DecryptionResult =
+        DecryptionResult.Success(decrypt(payload))
 }
 
 /**
@@ -40,32 +47,45 @@ class AndroidKeystoreFieldCipher(
             val ctB64 = Base64.encodeToString(encrypted, Base64.NO_WRAP)
             "$PREFIX_ANDROID_V1$ivB64:$ctB64"
         } catch (e: Exception) {
-            Log.e(TAG, "Encryption failed; refusing to persist unencrypted payload", e)
+            runCatching { Log.e(TAG, "Encryption failed (${e.javaClass.simpleName}); refusing to persist unencrypted payload") }
             throw IllegalStateException("Local encryption unavailable on this device", e)
         }
     }
 
-    override fun decrypt(payload: String): String {
-        if (payload.isEmpty()) return ""
+    override fun decrypt(payload: String): String = when (val res = decryptWithStatus(payload)) {
+        is DecryptionResult.Success -> res.value
+        is DecryptionResult.Error -> ""
+    }
+
+    override fun decryptWithStatus(payload: String): DecryptionResult {
+        if (payload.isEmpty()) return DecryptionResult.Success("")
         if (!payload.startsWith(PREFIX_ANDROID_V1)) {
-            return payload
+            return if (payload.startsWith(ENCRYPTED_PREFIX_GENERIC)) {
+                DecryptionResult.Error(payload)
+            } else {
+                // Legacy plaintext row stored before field encryption was enabled.
+                DecryptionResult.Success(payload)
+            }
         }
         val body = payload.removePrefix(PREFIX_ANDROID_V1)
         val sep = body.indexOf(':')
-        if (sep <= 0 || sep >= body.lastIndex) return ""
+        if (sep <= 0 || sep >= body.lastIndex) return DecryptionResult.Error(payload)
         return try {
             val iv = Base64.decode(body.substring(0, sep), Base64.NO_WRAP)
             val encrypted = Base64.decode(body.substring(sep + 1), Base64.NO_WRAP)
             val key = getOrCreateKey()
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            DecryptionResult.Success(String(cipher.doFinal(encrypted), Charsets.UTF_8))
         } catch (e: GeneralSecurityException) {
-            Log.w(TAG, "Failed to decrypt local record payload", e)
-            ""
+            runCatching { Log.w(TAG, "Failed to decrypt local record payload (${e.javaClass.simpleName})") }
+            DecryptionResult.Error(payload)
         } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Malformed encrypted payload", e)
-            ""
+            runCatching { Log.w(TAG, "Malformed encrypted payload (${e.javaClass.simpleName})") }
+            DecryptionResult.Error(payload)
+        } catch (e: RuntimeException) {
+            runCatching { Log.w(TAG, "Unexpected decryption failure (${e.javaClass.simpleName})") }
+            DecryptionResult.Error(payload)
         }
     }
 
@@ -97,6 +117,7 @@ class AndroidKeystoreFieldCipher(
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
         const val PREFIX_ANDROID_V1 = "enc:v1:"
+        private const val ENCRYPTED_PREFIX_GENERIC = "enc:"
     }
 }
 
@@ -118,20 +139,31 @@ class SoftwareAesFieldCipher(
         return "$PREFIX_SW_V1${iv.toHex()}:${encrypted.toHex()}"
     }
 
-    override fun decrypt(payload: String): String {
-        if (payload.isEmpty()) return ""
-        if (!payload.startsWith(PREFIX_SW_V1)) return payload
+    override fun decrypt(payload: String): String = when (val res = decryptWithStatus(payload)) {
+        is DecryptionResult.Success -> res.value
+        is DecryptionResult.Error -> ""
+    }
+
+    override fun decryptWithStatus(payload: String): DecryptionResult {
+        if (payload.isEmpty()) return DecryptionResult.Success("")
+        if (!payload.startsWith(PREFIX_SW_V1)) {
+            return if (payload.startsWith(ENCRYPTED_PREFIX_GENERIC)) {
+                DecryptionResult.Error(payload)
+            } else {
+                DecryptionResult.Success(payload)
+            }
+        }
         val body = payload.removePrefix(PREFIX_SW_V1)
         val sep = body.indexOf(':')
-        if (sep <= 0 || sep >= body.lastIndex) return ""
+        if (sep <= 0 || sep >= body.lastIndex) return DecryptionResult.Error(payload)
         return try {
             val iv = body.substring(0, sep).hexToBytes()
             val ct = body.substring(sep + 1).hexToBytes()
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
-            String(cipher.doFinal(ct), Charsets.UTF_8)
+            DecryptionResult.Success(String(cipher.doFinal(ct), Charsets.UTF_8))
         } catch (_: Exception) {
-            ""
+            DecryptionResult.Error(payload)
         }
     }
 
@@ -141,5 +173,6 @@ class SoftwareAesFieldCipher(
 
     companion object {
         const val PREFIX_SW_V1 = "enc:sw1:"
+        private const val ENCRYPTED_PREFIX_GENERIC = "enc:"
     }
 }

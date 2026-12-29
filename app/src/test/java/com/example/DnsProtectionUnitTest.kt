@@ -563,6 +563,9 @@ class DnsProtectionUnitTest {
             override suspend fun upsert(entity: DnsProtectionConfigEntity) {
                 configFlow.value = entity
             }
+            override suspend fun deleteAll() {
+                configFlow.value = null
+            }
         }
 
         override fun dnsCustomRuleDao(): DnsCustomRuleDao = object : DnsCustomRuleDao {
@@ -574,11 +577,17 @@ class DnsProtectionUnitTest {
                     it.id == entity.id || (it.domain == entity.domain && it.ruleType == entity.ruleType)
                 } + entity
             }
+            override suspend fun upsertAll(entities: List<DnsCustomRuleEntity>) {
+                entities.forEach { upsert(it) }
+            }
             override suspend fun setEnabled(id: String, enabled: Boolean) {
                 rulesFlow.value = rulesFlow.value.map { if (it.id == id) it.copy(enabled = enabled) else it }
             }
             override suspend fun deleteById(id: String) {
                 rulesFlow.value = rulesFlow.value.filterNot { it.id == id }
+            }
+            override suspend fun deleteAll() {
+                rulesFlow.value = emptyList()
             }
         }
 
@@ -591,11 +600,17 @@ class DnsProtectionUnitTest {
                     it.id == entity.id || it.keyword == entity.keyword
                 } + entity
             }
+            override suspend fun upsertAll(entities: List<KeywordRuleEntity>) {
+                entities.forEach { upsert(it) }
+            }
             override suspend fun setEnabled(id: String, enabled: Boolean) {
                 keywordsFlow.value = keywordsFlow.value.map { if (it.id == id) it.copy(enabled = enabled) else it }
             }
             override suspend fun deleteById(id: String) {
                 keywordsFlow.value = keywordsFlow.value.filterNot { it.id == id }
+            }
+            override suspend fun deleteAll() {
+                keywordsFlow.value = emptyList()
             }
         }
     }
