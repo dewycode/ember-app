@@ -263,6 +263,88 @@ class WillguardHomepageTest {
     }
 
     @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h780dp-xhdpi")
+    fun capsuleDateSelectorShowsSevenDatesWithoutOverlapAt360dp() {
+        val now = 1_766_500_000_000L
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val keys = (-3..3).map { offset ->
+            Calendar.getInstance().apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, offset)
+            }.let { fmt.format(it.time) }
+        }
+
+        composeRule.setContent {
+            EmberTheme(darkTheme = true) {
+                TodayScreen(
+                    data = baseData(),
+                    nowMs = now,
+                    onStartStreak = {},
+                    onRequestResetStreak = {},
+                    onOpenUrgeSupport = {},
+                    onToggleHabit = { _, _ -> },
+                    onOpenJournal = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        var prevRight: Dp? = null
+        keys.forEach { key ->
+            val node = composeRule.onNodeWithTag("today_date_pill_$key")
+            node.assertIsDisplayed()
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertTrue("Date pill $key overflows 360dp: ${bounds.right}", bounds.right <= 360.dp)
+            if (prevRight != null) {
+                assertTrue("Date pill $key overlaps previous pill", bounds.left >= prevRight!! - 0.5.dp)
+            }
+            prevRight = bounds.right
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-mdpi")
+    fun capsuleDateSelectorFallsBackToFiveDatesOnNarrowScreen() {
+        val now = 1_766_500_000_000L
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        fun keyAt(offset: Int): String = Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.DAY_OF_YEAR, offset)
+        }.let { fmt.format(it.time) }
+
+        composeRule.setContent {
+            EmberTheme(darkTheme = true) {
+                TodayScreen(
+                    data = baseData(),
+                    nowMs = now,
+                    onStartStreak = {},
+                    onRequestResetStreak = {},
+                    onOpenUrgeSupport = {},
+                    onToggleHabit = { _, _ -> },
+                    onOpenJournal = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // Outer +/-3 days hidden on 320dp (inner width 288dp < 324dp)
+        composeRule.onNodeWithTag("today_date_pill_${keyAt(-3)}").assertDoesNotExist()
+        composeRule.onNodeWithTag("today_date_pill_${keyAt(3)}").assertDoesNotExist()
+
+        var prevRight: Dp? = null
+        (-2..2).forEach { offset ->
+            val node = composeRule.onNodeWithTag("today_date_pill_${keyAt(offset)}")
+            node.assertIsDisplayed()
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertTrue("Date pill $offset overflows 320dp: ${bounds.right}", bounds.right <= 320.dp)
+            if (prevRight != null) {
+                assertTrue("Date pill $offset overlaps previous pill", bounds.left >= prevRight!! - 0.5.dp)
+            }
+            prevRight = bounds.right
+        }
+    }
+
+    @Test
     @Config(sdk = [36], qualifiers = "w393dp-h851dp-xxhdpi")
     fun floatingBottomNavPreservesExactFiveRoutes() {
         var selectedTab: EmberTab? = null

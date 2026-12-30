@@ -128,11 +128,11 @@ object WillguardHomeTokens {
         )
     )
 
-    val GlassStrongFill: Brush = Brush.linearGradient(
+    val GlassStrongFill: Brush = Brush.verticalGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xC21A263A),
-            0.42f to Color(0xD90E141E),
-            1.00f to Color(0xEB0D1015)
+            0.00f to Color(0x8C192B44),
+            0.46f to Color(0x9E122033),
+            1.00f to Color(0xB30D1726)
         )
     )
 
@@ -278,7 +278,7 @@ fun HarborGlassCard(
     cornerRadius: Dp = 22.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     shadowElevation: Dp = when (level) {
-        HarborGlassLevel.STRONG -> 18.dp
+        HarborGlassLevel.STRONG -> 10.dp
         HarborGlassLevel.URGENT_BLUE -> 14.dp
         HarborGlassLevel.MEDIUM -> 10.dp
         HarborGlassLevel.SUBTLE -> 6.dp
@@ -296,9 +296,9 @@ fun HarborGlassCard(
     val borderBrush = when (level) {
         HarborGlassLevel.STRONG -> Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0x669EC9F7),
-                0.4f to WillguardHomeTokens.GlassBorderStrong,
-                1.0f to Color(0x2434496B)
+                0.0f to Color(0x4DD6E8FF),
+                0.45f to Color(0x30A0C2EB),
+                1.0f to Color(0x247E9EC7)
             )
         )
         HarborGlassLevel.URGENT_BLUE -> WillguardHomeTokens.UrgeSupportBorder
@@ -319,7 +319,7 @@ fun HarborGlassCard(
     }
     val ambientColor = when (level) {
         HarborGlassLevel.URGENT_BLUE -> Color(0x660671B5)
-        HarborGlassLevel.STRONG -> Color(0x80020814)
+        HarborGlassLevel.STRONG -> Color(0x52020814)
         else -> Color(0x66020814)
     }
 
@@ -337,15 +337,14 @@ fun HarborGlassCard(
             .then(
                 if (level == HarborGlassLevel.STRONG) {
                     Modifier.drawBehind {
+                        // Restrained frosted glass top sheen (replaces bright cyan hotspot)
                         drawRect(
-                            brush = Brush.radialGradient(
+                            brush = Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to Color(0x4A029FD4),
-                                    0.5f to Color(0x1F0671B5),
-                                    1.0f to Color.Transparent
-                                ),
-                                center = Offset(size.width * 0.5f, size.height * 0.04f),
-                                radius = size.width * 0.62f
+                                    0.0f to Color(0x1AD9ECFF),
+                                    0.28f to Color(0x0B8BB8EC),
+                                    0.60f to Color.Transparent
+                                )
                             )
                         )
                     }

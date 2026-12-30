@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -126,12 +127,12 @@ fun TodayScreen(
     val todayHabit = habitMap[todayKey]
 
     var selectedDateKey by remember(todayKey) { mutableStateOf(todayKey) }
-    val fiveDayItems = remember(todayKey) {
+    val sevenDayItems = remember(todayKey) {
         val keyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dayFmt = SimpleDateFormat("EEE", Locale.US)
         val numFmt = SimpleDateFormat("d", Locale.US)
         val fullFmt = SimpleDateFormat("EEEE, MMM d", Locale.US)
-        (-2..2).map { offset ->
+        (-3..3).map { offset ->
             val cal = Calendar.getInstance().apply {
                 timeInMillis = nowMs
                 add(Calendar.DAY_OF_YEAR, offset)
@@ -147,8 +148,8 @@ fun TodayScreen(
             )
         }
     }
-    val selectedDateItem = fiveDayItems.firstOrNull { it.dateKey == selectedDateKey }
-        ?: fiveDayItems.first { it.isToday }
+    val selectedDateItem = sevenDayItems.firstOrNull { it.dateKey == selectedDateKey }
+        ?: sevenDayItems.first { it.isToday }
 
     val formattedDate = remember(todayKey) {
         SimpleDateFormat("EEEE, MMM d", Locale.US).format(Date(nowMs))
@@ -263,106 +264,130 @@ fun TodayScreen(
                     }
                 }
 
-                // Interactive 5-Day Consecutive Date Selector (real dates centered on today)
+                // Interactive Capsule Date Selector (7 days when space allows, 5 on narrow screens)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
+                    BoxWithConstraints(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        contentAlignment = Alignment.Center
                     ) {
-                        fiveDayItems.forEach { item ->
-                            val isSelected = item.dateKey == selectedDateItem.dateKey
-                            val pillShape = RoundedCornerShape(24.dp)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(74.dp)
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.shadow(
-                                                elevation = 12.dp,
-                                                shape = pillShape,
-                                                ambientColor = Color(0x80029FD4),
-                                                spotColor = Color(0x990671B5)
-                                            )
-                                        } else {
-                                            Modifier
+                        val showSeven = maxWidth >= 324.dp
+                        val visibleItems = if (showSeven) sevenDayItems else sevenDayItems.subList(1, 6)
+                        val gapDp = when {
+                            showSeven && maxWidth >= 370.dp -> 5.dp
+                            showSeven -> 4.dp
+                            else -> 6.dp
+                        }
+                        val pillShape = RoundedCornerShape(percent = 50)
+
+                        Row(
+                            modifier = Modifier
+                                .widthIn(max = if (showSeven) 396.dp else 320.dp)
+                                .fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(gapDp)
+                        ) {
+                            visibleItems.forEach { item ->
+                                val isSelected = item.dateKey == selectedDateItem.dateKey
+                                val ringBorderColor = when {
+                                    isSelected -> Color(0x330671B5)
+                                    item.isToday -> WillguardHomeTokens.Cyan.copy(alpha = 0.65f)
+                                    else -> Color(0x2684A8D8)
+                                }
+                                val ringBorderWidth = if (isSelected) 2.25.dp else 1.5.dp
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(68.dp)
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.shadow(
+                                                    elevation = 6.dp,
+                                                    shape = pillShape,
+                                                    ambientColor = Color(0x40029FD4),
+                                                    spotColor = Color(0x4D0671B5)
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .clip(pillShape)
+                                        .background(
+                                            if (isSelected) {
+                                                WillguardHomeTokens.DateSelectedFill
+                                            } else {
+                                                WillguardHomeTokens.DateUnselectedFill
+                                            }
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isSelected) {
+                                                Color(0xD9FFFFFF)
+                                            } else {
+                                                WillguardHomeTokens.GlassBorderCool
+                                            },
+                                            shape = pillShape
+                                        )
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = { selectedDateKey = item.dateKey }
+                                        )
+                                        .semantics {
+                                            selected = isSelected
+                                            contentDescription = buildString {
+                                                append(item.readableLabel)
+                                                if (item.isToday) append(", today")
+                                            }
                                         }
-                                    )
-                                    .clip(pillShape)
-                                    .background(
-                                        if (isSelected) {
-                                            WillguardHomeTokens.DateSelectedFill
-                                        } else {
-                                            WillguardHomeTokens.DateUnselectedFill
-                                        }
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (isSelected) {
-                                            Color(0xCCFFFFFF)
-                                        } else {
-                                            WillguardHomeTokens.GlassBorderCool
-                                        },
-                                        shape = pillShape
-                                    )
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClick = { selectedDateKey = item.dateKey }
-                                    )
-                                    .semantics {
-                                        selected = isSelected
-                                        contentDescription = buildString {
-                                            append(item.readableLabel)
-                                            if (item.isToday) append(", today")
-                                        }
-                                    }
-                                    .testTag("today_date_pill_${item.dateKey}"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                        .padding(horizontal = 3.dp, vertical = 6.dp)
+                                        .testTag("today_date_pill_${item.dateKey}"),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = item.dayShort,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
-                                        ),
-                                        color = if (isSelected) {
-                                            WillguardHomeTokens.DateSelectedText.copy(alpha = 0.78f)
-                                        } else {
-                                            WillguardHomeTokens.TextSecondary
-                                        }
-                                    )
-                                    Spacer(modifier = Modifier.height(3.dp))
-                                    Text(
-                                        text = item.dayNumber,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontSize = 20.sp,
-                                            lineHeight = 22.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        ).tabular(),
-                                        color = if (isSelected) {
-                                            WillguardHomeTokens.DateSelectedText
-                                        } else {
-                                            WillguardHomeTokens.TextPrimary
-                                        }
-                                    )
-                                    if (isSelected || item.isToday) {
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(
+                                            text = item.dayShort,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.5.sp,
+                                                lineHeight = 12.sp,
+                                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+                                            ),
+                                            color = if (isSelected) {
+                                                WillguardHomeTokens.DateSelectedText.copy(alpha = 0.72f)
+                                            } else {
+                                                WillguardHomeTokens.TextSecondary
+                                            },
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                         Box(
                                             modifier = Modifier
-                                                .size(5.dp)
+                                                .size(30.dp)
                                                 .clip(CircleShape)
-                                                .background(
-                                                    if (isSelected) {
-                                                        WillguardHomeTokens.BlueBright
-                                                    } else {
-                                                        WillguardHomeTokens.Cyan
-                                                    }
-                                                )
-                                        )
+                                                .border(
+                                                    width = ringBorderWidth,
+                                                    color = ringBorderColor,
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = item.dayNumber,
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontSize = 13.5.sp,
+                                                    lineHeight = 15.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+                                                ).tabular(),
+                                                color = if (isSelected) {
+                                                    WillguardHomeTokens.DateSelectedText
+                                                } else {
+                                                    WillguardHomeTokens.TextPrimary
+                                                },
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -405,7 +430,7 @@ fun TodayScreen(
                 // Centerpiece Strong Glass Progress Card with Watch-Face Timer
                 HarborGlassCard(
                     level = HarborGlassLevel.STRONG,
-                    cornerRadius = 26.dp,
+                    cornerRadius = 24.dp,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                     modifier = Modifier.testTag("today_hero_card")
                 ) {
