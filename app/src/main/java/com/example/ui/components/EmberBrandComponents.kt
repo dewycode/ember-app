@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -740,6 +741,13 @@ fun EmberNavigationDrawerSheet(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
+            DrawerItemRow(
+                label = "Study Mode",
+                icon = Icons.Outlined.Timer,
+                selected = currentRoute == "study",
+                tag = "drawer_study_mode",
+                onClick = { onNavigate("study") }
+            )
             DrawerItemRow(
                 label = "Meditation",
                 icon = Icons.Outlined.SelfImprovement,

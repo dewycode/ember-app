@@ -36,12 +36,17 @@ interface EmberLocalStore {
         DnsCustomRuleEntity::class,
         KeywordRuleEntity::class,
         AccountabilityConfigEntity::class,
-        TimeDelayRequestEntity::class
+        TimeDelayRequestEntity::class,
+        StudySubjectEntity::class,
+        StudyPaperEntity::class,
+        StudyChapterEntity::class,
+        StudyCheckpointEntity::class,
+        StudySessionEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
-abstract class EmberDatabase : RoomDatabase(), EmberLocalStore, CommitmentLocalStore, DnsProtectionLocalStore, AccountabilityLocalStore {
+abstract class EmberDatabase : RoomDatabase(), EmberLocalStore, CommitmentLocalStore, DnsProtectionLocalStore, AccountabilityLocalStore, StudyLocalStore {
     abstract override fun profileDao(): LocalProfileDao
     abstract override fun habitDayDao(): LocalHabitDayDao
     abstract override fun streakRunDao(): LocalStreakRunDao
@@ -61,6 +66,12 @@ abstract class EmberDatabase : RoomDatabase(), EmberLocalStore, CommitmentLocalS
 
     abstract override fun accountabilityConfigDao(): AccountabilityConfigDao
     abstract override fun timeDelayRequestDao(): TimeDelayRequestDao
+
+    abstract override fun studySubjectDao(): StudySubjectDao
+    abstract override fun studyPaperDao(): StudyPaperDao
+    abstract override fun studyChapterDao(): StudyChapterDao
+    abstract override fun studyCheckpointDao(): StudyCheckpointDao
+    abstract override fun studySessionDao(): StudySessionDao
 
     companion object {
         const val DATABASE_NAME = "ember_local.db"
@@ -238,6 +249,145 @@ abstract class EmberDatabase : RoomDatabase(), EmberLocalStore, CommitmentLocalS
             }
         }
 
+        /**
+         * Explicit non-destructive migration adding local-only Study Mode tables:
+         * subjects, optional papers, chapters, editable checkpoints, and persisted sessions
+         * with a unique active-session slot index preventing duplicate concurrent sessions.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `study_subjects` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `isArchived` INTEGER NOT NULL,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `updatedAtMs` INTEGER NOT NULL,
+                        `archivedAtMs` INTEGER,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_subjects_isArchived_sortOrder` ON `study_subjects` (`isArchived`, `sortOrder`)"
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `study_papers` (
+                        `id` TEXT NOT NULL,
+                        `subjectId` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `isArchived` INTEGER NOT NULL,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `updatedAtMs` INTEGER NOT NULL,
+                        `archivedAtMs` INTEGER,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`subjectId`) REFERENCES `study_subjects`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_papers_subjectId_isArchived_sortOrder` ON `study_papers` (`subjectId`, `isArchived`, `sortOrder`)"
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `study_chapters` (
+                        `id` TEXT NOT NULL,
+                        `subjectId` TEXT NOT NULL,
+                        `paperId` TEXT,
+                        `name` TEXT NOT NULL,
+                        `chapterNumber` INTEGER NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `isArchived` INTEGER NOT NULL,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `updatedAtMs` INTEGER NOT NULL,
+                        `archivedAtMs` INTEGER,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`subjectId`) REFERENCES `study_subjects`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`paperId`) REFERENCES `study_papers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_chapters_subjectId_isArchived_sortOrder` ON `study_chapters` (`subjectId`, `isArchived`, `sortOrder`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_chapters_paperId_isArchived_sortOrder` ON `study_chapters` (`paperId`, `isArchived`, `sortOrder`)"
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `study_checkpoints` (
+                        `id` TEXT NOT NULL,
+                        `chapterId` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `isCompleted` INTEGER NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `isCustom` INTEGER NOT NULL,
+                        `completedAtMs` INTEGER,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `updatedAtMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`chapterId`) REFERENCES `study_chapters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_checkpoints_chapterId_sortOrder` ON `study_checkpoints` (`chapterId`, `sortOrder`)"
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `study_sessions` (
+                        `id` TEXT NOT NULL,
+                        `subjectId` TEXT,
+                        `subjectNameSnapshot` TEXT NOT NULL,
+                        `paperId` TEXT,
+                        `chapterId` TEXT,
+                        `localDateKey` TEXT NOT NULL,
+                        `mode` TEXT NOT NULL,
+                        `phase` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `activeLockSlot` INTEGER,
+                        `plannedDurationMs` INTEGER NOT NULL,
+                        `accumulatedActiveMs` INTEGER NOT NULL,
+                        `segmentStartWallMs` INTEGER,
+                        `segmentStartElapsedMs` INTEGER,
+                        `segmentStartBootCount` INTEGER,
+                        `startedAtMs` INTEGER NOT NULL,
+                        `endedAtMs` INTEGER,
+                        `completedCycles` INTEGER NOT NULL,
+                        `targetCycles` INTEGER NOT NULL,
+                        `pomodoroFocusMinutes` INTEGER NOT NULL,
+                        `pomodoroShortBreakMinutes` INTEGER NOT NULL,
+                        `pomodoroLongBreakMinutes` INTEGER NOT NULL,
+                        `pendingNextPhase` TEXT,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `updatedAtMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_sessions_localDateKey` ON `study_sessions` (`localDateKey`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_sessions_status` ON `study_sessions` (`status`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_study_sessions_subjectId` ON `study_sessions` (`subjectId`)"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_study_sessions_activeLockSlot` ON `study_sessions` (`activeLockSlot`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: EmberDatabase? = null
 
@@ -248,7 +398,7 @@ abstract class EmberDatabase : RoomDatabase(), EmberLocalStore, CommitmentLocalS
                     EmberDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

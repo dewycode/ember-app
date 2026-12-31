@@ -123,11 +123,19 @@ import com.example.data.backup.BackupFormatConstants
 import com.example.data.backup.BackupMetadataStore
 import com.example.data.backup.LocalBackupManager
 import com.example.data.onboarding.OnboardingPreferencesStore
+import com.example.data.study.AndroidStudyClock
+import com.example.data.study.StudyPreferencesStore
+import com.example.data.study.StudyRepository
+import com.example.data.study.StudyTimerNotifier
+import com.example.data.study.WorkManagerStudyTimerScheduler
 import com.example.ui.screens.BackupDialogsHost
+import com.example.ui.screens.FlipClockScreen
+import com.example.ui.screens.StudyModeScreen
 import com.example.ui.viewmodel.AccountabilityViewModel
 import com.example.ui.viewmodel.BackupViewModel
 import com.example.ui.viewmodel.CommitmentViewModel
 import com.example.ui.viewmodel.DnsProtectionViewModel
+import com.example.ui.viewmodel.StudyModeViewModel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -378,8 +386,28 @@ private fun MainEmberNavigator(
     val accountabilityMessage by accountabilityViewModel.message.collectAsStateWithLifecycle()
     val activeChallenge by accountabilityViewModel.activeChallenge.collectAsStateWithLifecycle()
 
+    val studyPreferencesStore = remember(appContext) { StudyPreferencesStore(appContext) }
+    val studyClock = remember(appContext) { AndroidStudyClock(appContext) }
+    val studyTimerScheduler = remember(appContext) { WorkManagerStudyTimerScheduler(appContext) }
+    val studyRepository = remember(appContext, studyPreferencesStore, studyClock, studyTimerScheduler) {
+        StudyRepository(
+            database = EmberDatabase.getInstance(appContext),
+            preferencesStore = studyPreferencesStore,
+            clock = studyClock,
+            timerScheduler = studyTimerScheduler
+        )
+    }
+    val studyViewModel: StudyModeViewModel = viewModel(
+        key = "study_mode",
+        factory = viewModelFactory {
+            initializer { StudyModeViewModel(studyRepository, studyClock) }
+        }
+    )
+    val studyUiState by studyViewModel.uiState.collectAsStateWithLifecycle()
+    val studyMessage by studyViewModel.message.collectAsStateWithLifecycle()
+
     val backupMetadataStore = remember(appContext) { BackupMetadataStore(appContext) }
-    val localBackupManager = remember(appContext, backupMetadataStore, onboardingStore) {
+    val localBackupManager = remember(appContext, backupMetadataStore, onboardingStore, studyPreferencesStore) {
         LocalBackupManager(
             database = EmberDatabase.getInstance(appContext),
             cipher = AndroidKeystoreFieldCipher(),
@@ -387,6 +415,7 @@ private fun MainEmberNavigator(
             sessionStore = AppSessionStore(appContext),
             backupMetadataStore = backupMetadataStore,
             onboardingStore = onboardingStore,
+            studyPreferencesStore = studyPreferencesStore,
             onStopRuntimeServices = { LocalBackupManager.stopAndroidRuntimeServices(appContext) }
         )
     }
@@ -476,6 +505,7 @@ private fun MainEmberNavigator(
     // Schedule conservative periodic WorkManager checks once per session.
     LaunchedEffect(appContext) {
         AndroidProtectionNotifier.ensureChannel(appContext)
+        StudyTimerNotifier.ensureChannel(appContext)
         try {
             ProtectionWorkScheduler.schedulePeriodic(appContext)
         } catch (_: RuntimeException) {
@@ -492,6 +522,7 @@ private fun MainEmberNavigator(
                 commitmentViewModel.refreshPermissions(source = "app_resume")
                 dnsViewModel.refresh()
                 accountabilityViewModel.refresh()
+                studyViewModel.onResume()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -520,6 +551,10 @@ private fun MainEmberNavigator(
                 }
                 onPendingOpenRouteConsumed()
             }
+            StudyTimerNotifier.ROUTE_STUDY -> {
+                navController.navigate(StudyTimerNotifier.ROUTE_STUDY) { launchSingleTop = true }
+                onPendingOpenRouteConsumed()
+            }
         }
     }
 
@@ -541,6 +576,13 @@ private fun MainEmberNavigator(
         if (accountabilityMessage != null) {
             snackbarHostState.showSnackbar(accountabilityMessage!!)
             accountabilityViewModel.clearMessage()
+        }
+    }
+
+    LaunchedEffect(studyMessage) {
+        studyMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            studyViewModel.clearMessage()
         }
     }
 
@@ -580,6 +622,9 @@ private fun MainEmberNavigator(
     }
 
     val isImmersiveUrgeRoute = currentRoute == "urge_support" || currentRoute?.startsWith("support_exercise/") == true
+    val isFlipClockRoute = currentRoute == StudyTimerNotifier.ROUTE_STUDY_FLIP_CLOCK
+    val usesStandaloneStudyChrome = currentRoute == StudyTimerNotifier.ROUTE_STUDY || isFlipClockRoute
+    val hideGlobalChrome = isImmersiveUrgeRoute || usesStandaloneStudyChrome
     val isPrimaryTab = EmberTab.entries.any { it.route == currentRoute }
 
     val topBarTitle = when {
@@ -597,6 +642,7 @@ private fun MainEmberNavigator(
         currentRoute == "commitment_completion" -> "Commitment Complete"
         currentRoute == "dns_protection" -> "DNS Protection"
         currentRoute == "accountability" -> "Accountability"
+        currentRoute == StudyTimerNotifier.ROUTE_STUDY -> "Study Mode"
         currentRoute == "ai_mentor" -> "AI Mentor"
         currentRoute == "community" -> "Community"
         else -> "WILLGUARD"
@@ -653,6 +699,7 @@ private fun MainEmberNavigator(
     val view = LocalView.current
     val isThemeDark = HarborSteelTheme.isDark
     SideEffect {
+        if (isFlipClockRoute) return@SideEffect
         val activity = view.context as? Activity ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(activity.window, view)
         val useDarkBarIcons = !usesAtmosphericChrome && !isThemeDark
@@ -662,7 +709,7 @@ private fun MainEmberNavigator(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = !isImmersiveUrgeRoute,
+        gesturesEnabled = !hideGlobalChrome,
         drawerContent = {
             EmberNavigationDrawerSheet(
                 currentRoute = currentRoute,
@@ -698,7 +745,7 @@ private fun MainEmberNavigator(
                         )
                     },
                     topBar = {
-                        if (!isImmersiveUrgeRoute) {
+                        if (!hideGlobalChrome) {
                             if (isTodayRoute) {
                                 WillguardHomeTopBar(
                                     isScrolled = isTodayScrolled,
@@ -729,10 +776,10 @@ private fun MainEmberNavigator(
                     NavHost(
                         navController = navController,
                         startDestination = EmberTab.TODAY.route,
-                        modifier = if (showPersistentBottomNav) {
-                            Modifier.padding(top = innerPadding.calculateTopPadding())
-                        } else {
-                            Modifier.padding(innerPadding)
+                        modifier = when {
+                            showPersistentBottomNav -> Modifier.padding(top = innerPadding.calculateTopPadding())
+                            usesStandaloneStudyChrome -> Modifier
+                            else -> Modifier.padding(innerPadding)
                         }
                     ) {
                         composable(EmberTab.TODAY.route) {
@@ -743,6 +790,10 @@ private fun MainEmberNavigator(
                                 onRequestResetStreak = { requestResetFlow() },
                                 onOpenUrgeSupport = {
                                     navController.navigate("urge_support") { launchSingleTop = true }
+                                },
+                                studySummaryText = studyUiState.todaySummary.subtitleText,
+                                onOpenStudyMode = {
+                                    navController.navigate(StudyTimerNotifier.ROUTE_STUDY) { launchSingleTop = true }
                                 },
                                 onToggleHabit = { habitType, currentDay ->
                                     viewModel.toggleHabit(
@@ -1183,6 +1234,91 @@ private fun MainEmberNavigator(
                             viewModel.createChallenge(title, desc, days, onSaved)
                         },
                         onIncrementDay = { ch -> viewModel.incrementChallengeDay(ch) }
+                    )
+                }
+
+                composable(StudyTimerNotifier.ROUTE_STUDY) {
+                    StudyModeScreen(
+                        state = studyUiState,
+                        onBack = { navController.popBackStack() },
+                        onSelectSection = { studyViewModel.selectSection(it) },
+                        onSelectMode = { studyViewModel.selectMode(it) },
+                        onSelectFocusMinutes = { studyViewModel.selectFocusMinutes(it) },
+                        onSelectSubject = { studyViewModel.selectSubject(it) },
+                        onQuickStartFreeStudy = { studyViewModel.quickStartFreeStudy(it) },
+                        onStartPrimary = {
+                            val openFlip = studyUiState.preferences.flipClockEnabled
+                            studyViewModel.startPrimarySession(
+                                onStarted = {
+                                    if (openFlip) {
+                                        navController.navigate(StudyTimerNotifier.ROUTE_STUDY_FLIP_CLOCK) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                            )
+                        },
+                        onPause = { studyViewModel.pauseSession() },
+                        onResume = { studyViewModel.resumeSession() },
+                        onFinish = { studyViewModel.finishSession() },
+                        onDiscard = { studyViewModel.discardSession() },
+                        onConfirmNextPomodoro = { studyViewModel.confirmNextPomodoroPhase() },
+                        onDeleteSession = { studyViewModel.deleteSession(it) },
+                        onToggleSearch = { studyViewModel.toggleSearch(it) },
+                        onSearchQueryChange = { studyViewModel.updateSearchQuery(it) },
+                        onOpenDetail = { studyViewModel.openDetail(it) },
+                        onOpenChapter = { studyViewModel.openChapterChecklist(it) },
+                        onNavigateBackInternal = { studyViewModel.navigateBackInternal() },
+                        onCreateSubject = { studyViewModel.createSubject(it) },
+                        onRenameSubject = { id, name -> studyViewModel.renameSubject(id, name) },
+                        onSetSubjectArchived = { id, archived -> studyViewModel.setSubjectArchived(id, archived) },
+                        onCreatePaper = { subjectId, name -> studyViewModel.createPaper(subjectId, name) },
+                        onRenamePaper = { id, name -> studyViewModel.renamePaper(id, name) },
+                        onSetPaperArchived = { id, archived -> studyViewModel.setPaperArchived(id, archived) },
+                        onCreateChapter = { subjectId, paperId, name, useTemplate ->
+                            studyViewModel.createChapter(subjectId, paperId, name, useTemplate)
+                        },
+                        onRenameChapter = { id, name -> studyViewModel.renameChapter(id, name) },
+                        onSetChapterArchived = { id, archived -> studyViewModel.setChapterArchived(id, archived) },
+                        onToggleCheckpoint = { id, completed -> studyViewModel.toggleCheckpoint(id, completed) },
+                        onAddCustomCheckpoint = { chapterId, title -> studyViewModel.addCustomCheckpoint(chapterId, title) },
+                        onRenameCheckpoint = { id, title -> studyViewModel.renameCheckpoint(id, title) },
+                        onDeleteCheckpoint = { id -> studyViewModel.deleteCheckpoint(id) },
+                        onSaveSettings = { goal, pFocus, pShort, pLong, pCycles, label, notif ->
+                            studyViewModel.updateStudySettings(
+                                dailyGoalMinutes = goal,
+                                pomodoroFocusMinutes = pFocus,
+                                pomodoroShortBreakMinutes = pShort,
+                                pomodoroLongBreakMinutes = pLong,
+                                pomodoroCycles = pCycles,
+                                syllabusPeriodLabel = label,
+                                notificationsEnabled = notif
+                            )
+                        },
+                        onApplyPomodoroSession = { cycles, shortBreak, autoStartBreaks ->
+                            studyViewModel.applyPomodoroSession(
+                                cycles = cycles,
+                                shortBreakMinutes = shortBreak,
+                                autoStartBreaks = autoStartBreaks
+                            )
+                        },
+                        onToggleFlipClock = { enabled ->
+                            studyViewModel.setFlipClockEnabled(enabled)
+                        },
+                        onOpenFlipClock = {
+                            navController.navigate(StudyTimerNotifier.ROUTE_STUDY_FLIP_CLOCK) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
+                composable(StudyTimerNotifier.ROUTE_STUDY_FLIP_CLOCK) {
+                    FlipClockScreen(
+                        displayDurationMs = studyUiState.flipClockDisplayMs,
+                        initialAmbientVolume = studyUiState.preferences.ambientSoundVolume,
+                        onAmbientVolumeChange = { studyViewModel.setAmbientSoundVolume(it) },
+                        onExit = { navController.popBackStack() }
                     )
                 }
 

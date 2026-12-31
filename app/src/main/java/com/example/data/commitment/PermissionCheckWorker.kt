@@ -41,6 +41,10 @@ class PermissionCheckWorker(
                 com.example.data.journal.WorkManagerJournalReminderScheduler
                     .resyncUpcomingReminders(applicationContext)
             }
+            runCatching {
+                com.example.data.study.WorkManagerStudyTimerScheduler
+                    .resyncActiveTimer(applicationContext)
+            }
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

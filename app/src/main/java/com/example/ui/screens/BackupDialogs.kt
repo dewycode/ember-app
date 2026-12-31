@@ -438,7 +438,7 @@ private fun ExportBackupPasswordDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Includes: profile, streaks, habit history, milestones, journal/notes/tasks/schedule, urge support sessions, challenges, voluntary commitment, DNS/keyword rules, and accountability settings.",
+                    text = "Includes: profile, streaks, habit history, milestones, journal/notes/tasks/schedule, study mode subjects/syllabus/sessions, urge support sessions, challenges, voluntary commitment, DNS/keyword rules, and accountability settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SecondaryText
                 )
@@ -729,6 +729,11 @@ private fun RestorePreviewConfirmDialog(
                         InfoRow("Challenges", "${summary.challengeCount}")
                         InfoRow("DNS / Keyword rules", "${summary.dnsRuleCount} / ${summary.keywordRuleCount}")
                         InfoRow("Time-delay requests", "${summary.timeDelayRequestCount}")
+                        InfoRow(
+                            "Study subjects / chapters",
+                            "${summary.studySubjectCount} / ${summary.studyChapterCount}"
+                        )
+                        InfoRow("Study sessions", "${summary.studySessionCount}")
                         InfoRow("Total records", "${summary.totalRecords}")
                     }
                 }
@@ -789,7 +794,7 @@ fun DeleteAllLocalDataDialog(
                     color = EmberColors.PrimaryText
                 )
                 Text(
-                    text = "• Profile, streaks, milestones, and habit history\n• Journal entries, notes, tasks, and schedule items\n• Urge support sessions and personal challenges\n• Voluntary commitment, DNS/keyword rules, and accountability settings\n• Local app PIN and backup history metadata",
+                    text = "• Profile, streaks, milestones, and habit history\n• Journal entries, notes, tasks, and schedule items\n• Study Mode subjects, papers, chapters, checkpoints, sessions, and goals\n• Urge support sessions and personal challenges\n• Voluntary commitment, DNS/keyword rules, and accountability settings\n• Local app PIN and backup history metadata",
                     style = MaterialTheme.typography.bodySmall,
                     color = EmberColors.SecondaryText
                 )

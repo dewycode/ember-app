@@ -21,7 +21,6 @@ import com.example.ui.theme.EmberTypography
 import com.example.ui.theme.WillguardBodyFontFamily
 import com.example.ui.theme.WillguardDesignTokens
 import com.example.ui.theme.WillguardDisplayFontFamily
-import com.example.ui.theme.WillguardMonoFontFamily
 import com.example.ui.theme.tabular
 import com.example.ui.viewmodel.EmberDashboardData
 import org.junit.Assert.assertEquals
@@ -67,8 +66,8 @@ class WillguardBrandKitTest {
         assertEquals(WillguardDisplayFontFamily, EmberTypography.titleMedium.fontFamily)
         assertEquals(WillguardBodyFontFamily, EmberTypography.bodyMedium.fontFamily)
         assertEquals(WillguardBodyFontFamily, EmberTypography.labelMedium.fontFamily)
-        assertEquals(WillguardMonoFontFamily, EmberTypography.displayLarge.fontFamily)
-        assertEquals(WillguardMonoFontFamily, EmberTypography.bodyMedium.tabular().fontFamily)
+        assertEquals(WillguardDisplayFontFamily, EmberTypography.displayLarge.fontFamily)
+        assertEquals(WillguardDisplayFontFamily, EmberTypography.bodyMedium.tabular().fontFamily)
         assertEquals("tnum", EmberTypography.bodyMedium.tabular().fontFeatureSettings)
     }
 

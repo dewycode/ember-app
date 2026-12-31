@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -107,6 +108,8 @@ fun TodayScreen(
     onToggleHabit: (HabitType, HabitDay?) -> Unit,
     onOpenJournal: () -> Unit,
     onOpenProtect: () -> Unit = {},
+    studySummaryText: String = "Focus timer · 0m · Syllabus",
+    onOpenStudyMode: () -> Unit = {},
     commitmentSnapshot: CommitmentDashboardSnapshot? = null,
     onOpenCommitmentStatus: () -> Unit = {},
     onOpenCommitmentCompletion: () -> Unit = {},
@@ -601,6 +604,68 @@ fun TodayScreen(
                             contentDescription = "Open Urge Support",
                             tint = WillguardHomeTokens.IceBlue,
                             modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                // Compact Study Mode Shortcut directly below Urge Support
+                HarborGlassCard(
+                    level = HarborGlassLevel.SUBTLE,
+                    cornerRadius = 16.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    onClick = onOpenStudyMode,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("today_study_mode_shortcut")
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x3D1C3152))
+                                .border(
+                                    width = 1.dp,
+                                    color = WillguardHomeTokens.GlassBorderCool,
+                                    shape = RoundedCornerShape(10.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Timer,
+                                contentDescription = null,
+                                tint = WillguardHomeTokens.BlueGlow,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Study Mode",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = WillguardHomeTokens.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = studySummaryText,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp).tabular(),
+                                color = WillguardHomeTokens.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Outlined.ChevronRight,
+                            contentDescription = "Open Study Mode",
+                            tint = WillguardHomeTokens.TextSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

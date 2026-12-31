@@ -23,6 +23,8 @@ import com.example.data.onboarding.OnboardingPreferencesStore
 import com.example.data.security.AppSessionStore
 import com.example.data.security.FieldCipher
 import com.example.data.security.LocalSecurityStore
+import com.example.data.study.StudyPreferencesStore
+import com.example.data.study.WorkManagerStudyTimerScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,6 +54,7 @@ class LocalBackupManager(
     private val sessionStore: AppSessionStore,
     private val backupMetadataStore: BackupMetadataStore,
     private val onboardingStore: OnboardingPreferencesStore? = null,
+    private val studyPreferencesStore: StudyPreferencesStore? = null,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val onStopRuntimeServices: () -> Unit = {}
 ) {
@@ -218,6 +221,11 @@ class LocalBackupManager(
             val keywordRuleEntities = payload.keywordRules.map { it.toEntity() }
             val accountabilityEntity = payload.accountabilityConfig?.toEntity()
             val timeDelayEntities = payload.timeDelayRequests.map { it.toEntity() }
+            val studySubjectEntities = payload.studySubjects.map { it.toEntity() }
+            val studyPaperEntities = payload.studyPapers.map { it.toEntity() }
+            val studyChapterEntities = payload.studyChapters.map { it.toEntity() }
+            val studyCheckpointEntities = payload.studyCheckpoints.map { it.toEntity() }
+            val studySessionEntities = payload.studySessions.map { it.toEntity() }
 
             database.withTransaction {
                 // Clear user and stale device-probe tables atomically before inserting validated records.
@@ -241,6 +249,13 @@ class LocalBackupManager(
                 database.accountabilityConfigDao().deleteAll()
                 database.timeDelayRequestDao().deleteAll()
 
+                // Children before parents to respect foreign-key constraints.
+                database.studyCheckpointDao().deleteAll()
+                database.studyChapterDao().deleteAll()
+                database.studyPaperDao().deleteAll()
+                database.studySubjectDao().deleteAll()
+                database.studySessionDao().deleteAll()
+
                 database.profileDao().upsert(profileEntity)
                 if (habitEntities.isNotEmpty()) database.habitDayDao().upsertAll(habitEntities)
                 if (streakRunEntities.isNotEmpty()) database.streakRunDao().upsertAll(streakRunEntities)
@@ -254,6 +269,17 @@ class LocalBackupManager(
                 if (keywordRuleEntities.isNotEmpty()) database.keywordRuleDao().upsertAll(keywordRuleEntities)
                 if (accountabilityEntity != null) database.accountabilityConfigDao().upsert(accountabilityEntity)
                 if (timeDelayEntities.isNotEmpty()) database.timeDelayRequestDao().upsertAll(timeDelayEntities)
+
+                // Parents before children to respect foreign-key constraints.
+                if (studySubjectEntities.isNotEmpty()) database.studySubjectDao().upsertAll(studySubjectEntities)
+                if (studyPaperEntities.isNotEmpty()) database.studyPaperDao().upsertAll(studyPaperEntities)
+                if (studyChapterEntities.isNotEmpty()) database.studyChapterDao().upsertAll(studyChapterEntities)
+                if (studyCheckpointEntities.isNotEmpty()) database.studyCheckpointDao().upsertAll(studyCheckpointEntities)
+                if (studySessionEntities.isNotEmpty()) database.studySessionDao().upsertAll(studySessionEntities)
+            }
+
+            if (payload.studyPreferences != null) {
+                studyPreferencesStore?.updateAll(payload.studyPreferences)
             }
 
             // Clear destination PIN store since backup never contains PIN hashes and lock flags were reset.
@@ -318,6 +344,12 @@ class LocalBackupManager(
                     database.accountabilityConfigDao().deleteAll()
                     database.timeDelayRequestDao().deleteAll()
 
+                    database.studyCheckpointDao().deleteAll()
+                    database.studyChapterDao().deleteAll()
+                    database.studyPaperDao().deleteAll()
+                    database.studySubjectDao().deleteAll()
+                    database.studySessionDao().deleteAll()
+
                     // Recreate clean initial local profile (onboardingCompleted = false).
                     database.profileDao().upsert(
                         LocalProfileEntity(
@@ -346,6 +378,7 @@ class LocalBackupManager(
                 sessionStore.clear()
                 backupMetadataStore.clear()
                 onboardingStore?.clear()
+                studyPreferencesStore?.clear()
 
                 // Clear in-memory runtime caches.
                 KeywordShieldRuntimeCache.enabled = false
@@ -384,6 +417,12 @@ class LocalBackupManager(
         val keywordRules = database.keywordRuleDao().getAll().map { it.toDomain() }
         val accountability = database.accountabilityConfigDao().getConfig()?.toDomain()
         val timeDelays = database.timeDelayRequestDao().getAll().map { it.toDomain() }
+        val studySubjects = database.studySubjectDao().getAll().map { it.toDomain() }
+        val studyPapers = database.studyPaperDao().getAll().map { it.toDomain() }
+        val studyChapters = database.studyChapterDao().getAll().map { it.toDomain() }
+        val studyCheckpoints = database.studyCheckpointDao().getAll().map { it.toDomain() }
+        val studySessions = database.studySessionDao().getAll().map { it.toDomain() }
+        val studyPrefs = studyPreferencesStore?.getSnapshot()
 
         return BackupPayload(
             profile = profile,
@@ -398,6 +437,12 @@ class LocalBackupManager(
             keywordRules = keywordRules,
             accountabilityConfig = accountability,
             timeDelayRequests = timeDelays,
+            studySubjects = studySubjects,
+            studyPapers = studyPapers,
+            studyChapters = studyChapters,
+            studyCheckpoints = studyCheckpoints,
+            studySessions = studySessions,
+            studyPreferences = studyPrefs,
             pinExcluded = true
         )
     }
@@ -411,6 +456,7 @@ class LocalBackupManager(
         fun stopAndroidRuntimeServices(context: Context) {
             val appContext = context.applicationContext
             WorkManagerJournalReminderScheduler.cancelAll(appContext)
+            WorkManagerStudyTimerScheduler.cancelAll(appContext)
             ProtectionWorkScheduler.cancelAll(appContext)
             AccountabilityNotifier.resetDedupState()
             if (EmberDnsVpnService.isRunning) {

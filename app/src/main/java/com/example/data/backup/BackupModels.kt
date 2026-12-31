@@ -9,6 +9,12 @@ import com.example.data.model.HabitDay
 import com.example.data.model.JournalEntry
 import com.example.data.model.KeywordRuleRecord
 import com.example.data.model.StreakRun
+import com.example.data.model.StudyChapter
+import com.example.data.model.StudyCheckpoint
+import com.example.data.model.StudyPaper
+import com.example.data.model.StudyPreferences
+import com.example.data.model.StudySession
+import com.example.data.model.StudySubject
 import com.example.data.model.SupportSession
 import com.example.data.model.TimeDelayDisableRequest
 import com.example.data.model.UserProfile
@@ -36,8 +42,8 @@ object BackupFormatConstants {
 
     const val HEADER_MAGIC = "WILLGUARD_BACKUP"
     const val CURRENT_FORMAT_VERSION = 1
-    const val CURRENT_APP_BACKUP_VERSION = 1
-    const val CURRENT_DB_SCHEMA_VERSION = 4
+    const val CURRENT_APP_BACKUP_VERSION = 2
+    const val CURRENT_DB_SCHEMA_VERSION = 5
     const val MIN_SUPPORTED_DB_SCHEMA_VERSION = 1
 
     const val PAYLOAD_ENCODING = "UTF-8/JSON"
@@ -110,6 +116,12 @@ data class BackupPayload(
     val keywordRules: List<KeywordRuleRecord>,
     val accountabilityConfig: AccountabilityConfig?,
     val timeDelayRequests: List<TimeDelayDisableRequest>,
+    val studySubjects: List<StudySubject> = emptyList(),
+    val studyPapers: List<StudyPaper> = emptyList(),
+    val studyChapters: List<StudyChapter> = emptyList(),
+    val studyCheckpoints: List<StudyCheckpoint> = emptyList(),
+    val studySessions: List<StudySession> = emptyList(),
+    val studyPreferences: StudyPreferences? = null,
     val pinExcluded: Boolean = true
 ) {
     val totalRecordCount: Int
@@ -124,7 +136,13 @@ data class BackupPayload(
             dnsCustomRules.size +
             keywordRules.size +
             (if (accountabilityConfig != null) 1 else 0) +
-            timeDelayRequests.size
+            timeDelayRequests.size +
+            studySubjects.size +
+            studyPapers.size +
+            studyChapters.size +
+            studyCheckpoints.size +
+            studySessions.size +
+            (if (studyPreferences != null) 1 else 0)
 }
 
 data class BackupPreviewSummary(
@@ -149,6 +167,11 @@ data class BackupPreviewSummary(
     val hasDnsConfig: Boolean,
     val hasAccountabilityConfig: Boolean,
     val timeDelayRequestCount: Int,
+    val studySubjectCount: Int = 0,
+    val studyPaperCount: Int = 0,
+    val studyChapterCount: Int = 0,
+    val studyCheckpointCount: Int = 0,
+    val studySessionCount: Int = 0,
     val pinExcluded: Boolean,
     val totalRecords: Int
 )

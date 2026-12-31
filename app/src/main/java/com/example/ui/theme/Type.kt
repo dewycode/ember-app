@@ -10,9 +10,8 @@ import com.example.R
 
 /**
  * Approved WILLGUARD typography hierarchy bundled locally from res/font/:
- * - Space Grotesk: headings and display typography
+ * - Space Grotesk: headings, display typography, and tabular timers/metrics (clean dot-free zero)
  * - Lato: body text and interface copy
- * - Space Mono: timers, metrics, and numerical telemetry
  *
  * Note: The official horizontal logo lockup wordmark retains Inter SemiBold
  * in WillguardLockup to match willguard_b_refined_lockup_*.svg verbatim.
@@ -38,7 +37,7 @@ val WillguardMonoFontFamily = FontFamily(
 
 val EmberTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = WillguardMonoFontFamily,
+        fontFamily = WillguardDisplayFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
@@ -132,10 +131,11 @@ val EmberTypography = Typography(
 )
 
 /**
- * Enables tabular numerals in Space Mono for timers, metrics, and numerical telemetry.
+ * Enables tabular numerals in Space Grotesk for timers, metrics, and numerical telemetry
+ * without Space Mono's built-in dotted zero glyph.
  */
 fun TextStyle.tabular(): TextStyle = copy(
-    fontFamily = WillguardMonoFontFamily,
+    fontFamily = WillguardDisplayFontFamily,
     fontFeatureSettings = "tnum"
 )
 
@@ -143,6 +143,6 @@ fun TextStyle.tabular(): TextStyle = copy(
  * Convenience alias for timer and numerical telemetry styling.
  */
 fun TextStyle.monoMetric(): TextStyle = copy(
-    fontFamily = WillguardMonoFontFamily,
+    fontFamily = WillguardDisplayFontFamily,
     fontFeatureSettings = "tnum"
 )
